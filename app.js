@@ -1,7 +1,7 @@
 /* SA HÌNH AI — full browser/PWA port of the Python central loop + B01..B13 + KT + THKC. */
 const DEPLOY_VERSION='V2.30';
 const COURSE_DEFS={
- b01:{announce:1,start:111,backupStart:201,name:'Bài 01: Xuất phát',limit:20},
+ b01:{announce:1,start:111,name:'Bài 01: Xuất phát',limit:20},
  b02:{announce:2,start:21,backupStart:202,check:22,name:'Bài 02: Dừng xe nhường đường',limit:120,areaMin:1781,areaMax:6781},
  b03:{announce:3,start:31,backupStart:203,check:32,name:'Bài 03: Dừng và khởi hành xe trên dốc',limit:30,areaMin:2049,areaMax:7049,delayClose:20},
  b04:{announce:4,start:41,backupStart:204,end:42,name:'Bài 04: Qua vệt bánh xe và đường vòng vuông góc',limit:120},
@@ -450,7 +450,7 @@ async function loadOfficialPenaltyRuleState(){const r=await apiPost({action:'get
 function renderOfficialStudentInfo(){if(activeExamMode!=='official'||!selectedCandidate)return;const el=$('candidateInfo');if(!el)return;el.style.whiteSpace='pre-line';const remaining=officialHardDeadline?Math.max(0,Math.ceil((officialHardDeadline-Date.now())/1000)):null;const timer=remaining===null?'':`\nThời gian còn lại: ${String(Math.floor(remaining/60)).padStart(2,'0')}:${String(remaining%60).padStart(2,'0')}`;el.textContent=`SBD: ${selectedCandidate.sbd||''}\nHọ và tên: ${selectedCandidate.hoTen||'Chưa có'}\nKhóa học: ${selectedCandidate.khoaHoc||'Chưa có'}\nNgày sinh: ${selectedCandidate.ngaySinh||'Chưa có'}\nSố CCCD: ${selectedCandidate.cccd||'Chưa có'}\nTrạng thái: ${officialExamLocked?'DA THI':(activeOfficialExamId?'DANG THI':(selectedCandidate.status||'CHUA THI'))}${timer}`;if(selectedCandidate.photoData){const img=document.createElement('img');img.src=selectedCandidate.photoData;img.alt='Ảnh chân dung học viên';img.className='official-candidate-photo';img.loading='eager';img.style.cssText='display:block;width:112px;height:140px;object-fit:cover;border:1px solid #cbd5e1;border-radius:8px;margin:10px 0';el.appendChild(img);}}
 function stopOfficialProgress(){if(officialProgressTicker){clearInterval(officialProgressTicker);officialProgressTicker=0;}}
 function startOfficialProgress(){stopOfficialProgress();officialHardDeadline=Date.now()+18*60*1000;renderOfficialStudentInfo();renderOfficialScore();officialProgressTicker=setInterval(async()=>{renderOfficialStudentInfo();if(!activeOfficialExamId||!engine||officialExamLocked)return;if(Date.now()>=officialHardDeadline){event('EXAM_COMPLETED',{result:'TIME_LIMIT_18_MIN',elapsedMs:18*60*1000,autoEnded:true});return;}try{await apiPost({action:'examprogress',token:window.currentTeacher?.token,examId:activeOfficialExamId,detail:{result:'DANG THI - DANG CAP NHAT',elapsedMs:Math.max(0,18*60*1000-(officialHardDeadline-Date.now())),events:(engine?.events||[]).slice(-500),score:currentOfficialScore(),penaltyCount:countOfficialMinus5Events(engine?.events||[]),lastUpdate:new Date().toISOString()}});}catch(e){console.warn('Exam progress sync failed',e);}},4000);}
-const OFFICIAL_DIRECT_FAIL_EVENTS=new Set(['B01_TAG_111_TIMEOUT','B03_TIMEOUT_30S','B03_ROLLBACK','B08_NO_GHEP_XE','B12_NO_GHEP_XE','OFFICIAL_WRONG_SEQUENCE']);
+const OFFICIAL_DIRECT_FAIL_EVENTS=new Set(['B01_TAG_02_TIMEOUT','B03_TIMEOUT_30S','B03_ROLLBACK','B08_NO_GHEP_XE','B12_NO_GHEP_XE','OFFICIAL_WRONG_SEQUENCE']);
 function isOfficialDirectFail(type,data={}){return OFFICIAL_DIRECT_FAIL_EVENTS.has(type)||(type==='POSITION_COMPARE'&&String(data.course||'').toLowerCase()==='b03'&&String(data.result||'').toUpperCase()==='QUA_VI_TRI');}
 const OFFICIAL_MINUS5_EVENTS=new Set(['POSITION_COMPARE','TIMED_WARNING_ONLY','POSITION_RULE_120S_TIMEOUT','SPEED_RESULT','COURSE_COMPLETED']);
 function isOfficialMinus5(type,data={}){
@@ -903,6 +903,8 @@ class CourseRule{
    if(this.key==='KT')return this.kt(tag,visible,t);
    return null;
  }
+ // B01 dùng chung cho MODE THI CHÍNH THỨC và MODE LUYỆN TẬP:
+ // sau lệnh xuất phát, đếm 30s; TAG 02 dừng/kết thúc; quá hạn phát qua30s.mp3.
  b01(tag,visible,t){
    if(this.state===1){
      if(t-this.startedAt<20000)return 'LOCKED_20S';
@@ -927,16 +929,16 @@ class CourseRule{
      }
    }
    if(this.state===2){
-     if(tag===111&&visible){
+     if(tag===2&&visible){
        this.audio('batdau.mp3');
-       event('B01_TAG_111_START',{tag});
+       event('B01_TAG_02_START',{tag});
        this.finish('PASS','Bài 01 hoàn thành');
        return 'FINISHED';
      }
      if(t-this.startedAt>=30000){
        this.audio('qua30s.mp3');
-       event('B01_TAG_111_TIMEOUT',{afterMs:30000});
-       this.finish('TIMEOUT','Không thấy TAG 111 trong 30 giây');
+       event('B01_TAG_02_TIMEOUT',{afterMs:30000});
+       this.finish('TIMEOUT','Không thấy TAG 02 trong 30 giây');
        return 'TIMEOUT_30S';
      }
    }
@@ -989,22 +991,25 @@ class CourseRule{
    const exactStartTag=(tag===this.d.start);
    const exactCheckTag=(tag===this.d.check);
 
+   // B03 dùng chung cho MODE THI CHÍNH THỨC và MODE LUYỆN TẬP:
+   // sau khi xác nhận DỪNG XE, đếm 30s cho đến khi phát hiện TAG 04.
+   // TAG 04 dừng đồng hồ; không phụ thuộc TAG 32 còn nằm trong khung hình.
+   if(this.key==='b03' && this.state===2 && this.delayAt>0 && tag===4 && visible){
+     const elapsed=Math.max(0,Math.round(t-this.delayAt));
+     this.delayAt=0;
+     set('courseTimer','00s');
+     hideSecondaryTimer();
+     event('B03_TIMER_STOP_BY_TAG04',{tag:4,afterMs:elapsed});
+     set('status','B03 — ĐÃ NHẬN TAG 04 — DỪNG ĐẾM 30s');
+     return 'B03_TIMER_STOP';
+   }
+
    // B03 vẫn dùng quy tắc vị trí tại TAG 32, đồng thời giám sát tụt dốc.
    if(this.key==='b03' && this.state>=1 && exactCheckTag && visible && Number(area)>0){
      this.areaHistory.push(Number(area));
      if(this.areaHistory.length>15)this.areaHistory.shift();
      this.cachedArea=Number(area);
      this.rollback(area);
-
-     // Chỉ khi TAG 32 còn được quét sau đủ 30s kể từ lúc báo DỪNG XE mới lỗi quá 30s.
-     if(this.state===2 && this.delayAt>0 && t-this.delayAt>=30000 && !this.warnedTimeout){
-       this.warnedTimeout=true;
-       this.audio('qua30s.mp3');
-       event('B03_TIMEOUT_30S',{checkTag:this.d.check,afterMs:Math.round(t-this.delayAt)});
-       set('status','⛔ B03 — QUÁ 30s — VẪN CÒN TAG 32');
-       this.finish('TIMEOUT','Còn quét thấy TAG 32 sau 30 giây');
-       return 'TIMEOUT_30S';
-     }
    }
 
    // IMPORTANT:
@@ -1712,14 +1717,19 @@ class ExamEngine{
      }else if(this.current.key==='KT'&&this.current.state===1&&this.current.ktFinishAt>0&&t>=this.current.ktFinishAt&&!this.current.ktFinishStarted&&!this.current.ktFinalizing){
        // KT completion timer is independent of camera/tag visibility.
        this.current.kt(null,false,t);
+     // Bộ đếm B03 chạy ở cả hai chế độ; chỉ phần xử lý kết quả cuối lượt
+     // mới phân biệt THI CHÍNH THỨC và LUYỆN TẬP.
      }else if(this.current.key==='b03' && this.current.delayAt>0){
        const remain30=Math.max(0,30000-(t-this.current.delayAt));
        const sec=Math.ceil(remain30/1000);
        set('courseTimer',`${sec}s`);
-       showSecondaryTimer('⏱ THỜI GIAN PHỤ — 30 GIÂY',remain30,'B03 — thời gian sau DỪNG XE, giám sát TAG 32');
+       showSecondaryTimer('⏱ THỜI GIAN PHỤ — 30 GIÂY',remain30,'B03 — chờ TAG 04 để dừng đếm');
        if(remain30<=0 && !this.current.warnedTimeout && !this.current.is_finished){
-         // Chỉ xử lý quá 30s khi detector của vòng handle còn thấy chính TAG 32.
-         // Không tự phát cảnh báo nếu TAG 32 đã rời khung.
+         this.current.warnedTimeout=true;
+         this.current.audio('qua30s.mp3');
+         event('B03_TIMEOUT_30S',{stopTag:4,afterMs:30000});
+         set('status','⛔ B03 — QUÁ 30s — CHƯA THẤY TAG 04');
+         this.current.finish('TIMEOUT','Không thấy TAG 04 trong 30 giây');
        }
      }else if(this.current.key==='b01'){
        if(this.current.state===1){
@@ -1727,12 +1737,12 @@ class ExamEngine{
          set('courseTimer',`${Math.ceil(remain/1000)}s`);
          hideSecondaryTimer();
          set('startBtn',`⏳ ĐỢI XUẤT PHÁT — ${Math.ceil(remain/1000)}s`);
-         if(remain<=0){this.current.b01(null,true,t);this.tagLockUntil=0;set('status','ĐÃ PHÁT LỆNH XUẤT PHÁT — CHỜ TAG 111 (30s)');}
+         if(remain<=0){this.current.b01(null,true,t);this.tagLockUntil=0;set('status','ĐÃ PHÁT LỆNH XUẤT PHÁT — CHỜ TAG 02 (30s)');}
        }else if(this.current.state===2){
          const remain30=Math.max(0,30000-(t-this.current.startedAt));
          const sec=Math.ceil(remain30/1000);
          set('courseTimer',`${sec}s`);
-         showSecondaryTimer('⏱ THỜI GIAN PHỤ — 30 GIÂY',remain30,'B01 — chờ TAG 111');
+         showSecondaryTimer('⏱ THỜI GIAN PHỤ — 30 GIÂY',remain30,'B01 — chờ TAG 02');
          if(remain30<=0&&!this.current.is_finished){
            this.current.b01(null,true,t);
          }
