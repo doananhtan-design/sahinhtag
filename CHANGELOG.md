@@ -1,3 +1,11 @@
+# CHANGELOG SA HINH AI
+
+## V3.2.1
+- Hien thi phien ban tren giao dien app va AdminKetQua.
+- Mo san cong cu quan ly phat thanh sau khi ADMIN dang nhap, co chi bao ✓ cong cu dang mo.
+- Bien ban in uu tien ten hoc vien tu ho so theo SBD; tieu de lenh in gom ho ten va SBD.
+- Giu nguyen logic TAG, timer, cham diem, XML, anh chan dung va che do luyen tap.
+
 # SA HÌNH AI – Lịch sử phiên bản
 
 ## V3.2.0 – Bản nền chuẩn (01/12/2026)

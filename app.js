@@ -1,5 +1,5 @@
 /* SA HÌNH AI — full browser/PWA port of the Python central loop + B01..B13 + KT + THKC. */
-const DEPLOY_VERSION='V3.2.0';
+const DEPLOY_VERSION='V3.2.1';
 const COURSE_DEFS={
  b01:{announce:1,start:111,name:'Bài 01: Xuất phát',limit:20},
  b02:{announce:2,start:21,backupStart:202,check:22,name:'Bài 02: Dừng xe nhường đường',limit:120,areaMin:1781,areaMax:6781},
@@ -2007,6 +2007,12 @@ async function loop(t){
 }
 
 document.addEventListener('DOMContentLoaded',async()=>{
+  // Hien thi phien ban ngay tren giao dien PWA; khong can sua HTML goc.
+  const versionBadge=document.createElement('div');
+  versionBadge.id='sahinhVersionBadge';
+  versionBadge.textContent='SA HÌNH AI · '+DEPLOY_VERSION;
+  versionBadge.style.cssText='position:fixed;right:10px;top:10px;z-index:9999;padding:6px 10px;border-radius:7px;background:#12345a;color:#fff;font:700 12px Arial,sans-serif;box-shadow:0 2px 8px #0002;pointer-events:none';
+  document.body.appendChild(versionBadge);
   showLocalVehicleProfile();
   video=$('video');overlay=$('overlay');overlayCtx=overlay.getContext('2d');workCanvas=document.createElement('canvas');workCtx=workCanvas.getContext('2d',{willReadFrequently:true});
   const KEY='sahinh_teacher_session_v1';

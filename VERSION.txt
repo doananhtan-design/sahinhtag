@@ -1,13 +1,14 @@
 SA HINH AI
-PHIEN BAN: V3.2.0
-MA PHIEN BAN HIEN THI TREN APP: V3.2.0
+PHIEN BAN: V3.2.1
+MA PHIEN BAN HIEN THI TREN APP: V3.2.1
+MA PHIEN BAN HIEN THI TREN ADMIN KET QUA: V3.2.1
 
-QUY UOC DANH SO
-- V3.2.0: ban nen chuan duoc tiep nhan tu goi upload ngay 01/12/2026.
-- V3.2.1: lan sua loi / cap nhat dau tien ke tiep.
-- V3.2.2, V3.2.3...: cac lan sua tiep theo.
-- Chi tang so phien ban khi co thay doi ma nguon; khong doi so neu chi cai dat lai.
+CAP NHAT V3.2.1
+- Hien thi phien ban V3.2.1 tren giao dien PWA va AdminKetQua.
+- Dong bo chuoi phien ban trong app va trang quan tri ket qua.
+- Khu vuc quan ly phat thanh mo san sau khi ADMIN dang nhap; co dau check trang thai cong cu dang mo/dang dong.
+- Trang in bien ban uu tien lay ho ten tu ho so hoc vien theo SBD, bo sung cac ten truong du lieu du phong va dat ten tai lieu in theo ho ten + SBD.
 
-NGUYEN TAC
-- V3.2.0 giu nguyen logic nghiep vu trong goi nguon, ngoai viec chuan hoa chuoi DEPLOY_VERSION tu V3.2 thanh V3.2.0.
-- Khong tu y thay doi logic TAG, timer, audio, cham diem, XML, anh chan dung, in ket qua va che do luyen tap.
+LUU Y
+- Trinh duyet can ADMIN chon thu muc MP3 va bam BAT PHAT THANH mot lan do gioi han cap quyen va autoplay.
+- Khong thay doi logic TAG, timer, cham diem, XML, anh chan dung, va che do luyen tap.
