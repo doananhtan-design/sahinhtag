@@ -904,7 +904,7 @@ class CourseRule{
    return null;
  }
  // B01 dùng chung cho MODE THI CHÍNH THỨC và MODE LUYỆN TẬP:
- // sau lệnh xuất phát, đếm 30s; TAG 02 dừng/kết thúc; quá hạn phát qua30s.mp3.
+ // sau lệnh xuất phát, đếm 30s độc lập TAG 01; TAG 02 kết thúc; quá hạn phát qua30s.mp3.
  b01(tag,visible,t){
    if(this.state===1){
      if(t-this.startedAt<20000)return 'LOCKED_20S';
@@ -992,7 +992,7 @@ class CourseRule{
    const exactCheckTag=(tag===this.d.check);
 
    // B03 dùng chung cho MODE THI CHÍNH THỨC và MODE LUYỆN TẬP:
-   // sau khi xác nhận DỪNG XE, đếm 30s cho đến khi phát hiện TAG 04.
+   // nhận TAG 32 một lần là bắt đầu 30s; sau đó chỉ TAG 04 kết thúc bộ đếm.
    // TAG 04 dừng đồng hồ; không phụ thuộc TAG 32 còn nằm trong khung hình.
    if(this.key==='b03' && this.state===2 && this.delayAt>0 && tag===4 && visible){
      const elapsed=Math.max(0,Math.round(t-this.delayAt));
@@ -1316,6 +1316,26 @@ class CourseRule{
   }
   return 'WAITING';
  }
+ startB03TimerOnTag32(t=performance.now()){
+   if(this.key!=='b03'||this.is_finished||this.stopConfirmed)return false;
+   // TAG 32 chi la tin hieu kich hoat mot lan. Sau khi bat dau,
+   // bo dem khong phu thuoc TAG 32 con nam trong khung hinh.
+   this.stopConfirmed=true;
+   this.positionChecked=true;
+   this.positionReferenceTag=Number(this.d.check||32);
+   this.delayAt=t;
+   this.state=2;
+   this.audio('dungxe.mp3');
+   event('B03_STOP_CONFIRMED',{
+     tag:32,
+     area:Math.round(Number(this.cachedArea||0)),
+     timerMs:30000,
+     trigger:'TAG32_FIRST_DETECTION',
+     tagPresenceRequiredAfterStart:false
+   });
+   set('status','B03 — ĐÃ NHẬN TAG 32 — BẮT ĐẦU ĐẾM 30s, CHỜ TAG 04');
+   return true;
+ }
  checkTarget(area,t=performance.now()){
    if(this.is_finished)return;
 
@@ -1324,17 +1344,7 @@ class CourseRule{
      if(!(a>0))return;
      this.cachedArea=a;
 
-     // TAG 32 ổn định: báo DỪNG XE và bắt đầu đúng 30 giây tính thời gian dốc.
-     if(!this.stopConfirmed){
-       this.stopConfirmed=true;
-       this.positionChecked=true;
-       this.positionReferenceTag=Number(this.d.check||32);
-       this.delayAt=t;
-       this.state=2;
-       this.audio('dungxe.mp3');
-       event('B03_STOP_CONFIRMED',{tag:this.d.check,area:Math.round(a),timerMs:30000,stableMs:STABLE_MS});
-       set('status','B03 — DỪNG XE — BẮT ĐẦU ĐẾM 30s');
-     }
+     // Timer B03 da duoc kich hoat ngay khi nhan TAG 32 trong handle().
      renderPositionMonitor(this.key,a,null,'STOP');
 
      if(!this.positionConfirmedByUser)showPositionConfirm(true,this.key);
@@ -1540,7 +1550,11 @@ class ExamEngine{
       set('status','ĐÃ NHẬN TAG 141 — TỰ ĐỘNG RESET SAU 3 GIÂY');
       if(wasExpired) event('TOTAL18_REMINDER_STOP',{reason:'TAG_141_SEEN'});
     }
-    this.announce(id,t);if(!this.current)return;const key=this.current.key;const ret=this.current.process(id,d.area,true,d.center,t);if(this.current.d.check===id||COURSE_DEFS[key].check===id){
+    this.announce(id,t);if(!this.current)return;const key=this.current.key;
+    // TAG 32 chi can duoc detector nhan mot lan de bat dau timer B03.
+    // Tu day ve sau timer chi cho TAG 04 ket thuc, khong can TAG 32 con trong hinh.
+    if(key==='b03'&&Number(id)===32)this.current.startB03TimerOnTag32(t);
+    const ret=this.current.process(id,d.area,true,d.center,t);if(this.current.d.check===id||COURSE_DEFS[key].check===id){
       const cfg=getPositionTagStability(key);
       const moved=this.lastCx<0?0:Math.hypot(d.center.x-this.lastCx,d.center.y-this.lastCy);
       const ad=Math.abs(d.area-this.lastArea);
