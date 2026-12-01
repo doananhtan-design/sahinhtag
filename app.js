@@ -442,6 +442,10 @@ async function apiPost(body){
   return await r.json();
 }
 let officialProgressTicker=0, officialHardDeadline=0;
+let officialPenaltyRuleState=null;
+const OFFICIAL_PENALTY_RULE_KEYS={POS_B02_QUA_VI_TRI:'POS_B02_QUA_VI_TRI',POS_B02_CHUA_DEN:'POS_B02_CHUA_DEN',POS_B03_CHUA_DEN:'POS_B03_CHUA_DEN',POS_B10_QUA_VI_TRI:'POS_B10_QUA_VI_TRI',POS_B10_CHUA_DEN:'POS_B10_CHUA_DEN',SPEED_B11_LOW:'SPEED_B11_LOW',TIMEOUT_B04:'TIMEOUT_B04',TIMEOUT_B06:'TIMEOUT_B06',TIMEOUT_B08:'TIMEOUT_B08',TIMEOUT_B12:'TIMEOUT_B12'};
+function officialPenaltyRuleKey(type,data={}){const c=String(data.course||'').toLowerCase(),r=String(data.result||'').toUpperCase();if(type==='POSITION_COMPARE'){if(c==='b02'&&r==='QUA_VI_TRI')return 'POS_B02_QUA_VI_TRI';if(c==='b02'&&r==='CHUA_DEN')return 'POS_B02_CHUA_DEN';if(c==='b03'&&r==='CHUA_DEN')return 'POS_B03_CHUA_DEN';if(c==='b10'&&r==='QUA_VI_TRI')return 'POS_B10_QUA_VI_TRI';if(c==='b10'&&r==='CHUA_DEN')return 'POS_B10_CHUA_DEN';}if(type==='SPEED_RESULT'&&c==='b11')return 'SPEED_B11_LOW';if(['TIMED_WARNING_ONLY','POSITION_RULE_120S_TIMEOUT','COURSE_COMPLETED'].includes(type)){if(c==='b04')return 'TIMEOUT_B04';if(c==='b06')return 'TIMEOUT_B06';if(c==='b08')return 'TIMEOUT_B08';if(c==='b12')return 'TIMEOUT_B12';}return '';}
+
 function renderOfficialStudentInfo(){if(activeExamMode!=='official'||!selectedCandidate)return;const el=$('candidateInfo');if(!el)return;el.style.whiteSpace='pre-line';const remaining=officialHardDeadline?Math.max(0,Math.ceil((officialHardDeadline-Date.now())/1000)):null;const timer=remaining===null?'':`\nThời gian còn lại: ${String(Math.floor(remaining/60)).padStart(2,'0')}:${String(remaining%60).padStart(2,'0')}`;el.textContent=`SBD: ${selectedCandidate.sbd||''}\nHọ và tên: ${selectedCandidate.hoTen||'Chưa có'}\nKhóa học: ${selectedCandidate.khoaHoc||'Chưa có'}\nNgày sinh: ${selectedCandidate.ngaySinh||'Chưa có'}\nSố CCCD: ${selectedCandidate.cccd||'Chưa có'}\nTrạng thái: ${officialExamLocked?'DA THI':(activeOfficialExamId?'DANG THI':(selectedCandidate.status||'CHUA THI'))}${timer}`;if(selectedCandidate.photoData){const img=document.createElement('img');img.src=selectedCandidate.photoData;img.alt='Ảnh chân dung học viên';img.className='official-candidate-photo';img.loading='eager';img.style.cssText='display:block;width:112px;height:140px;object-fit:cover;border:1px solid #cbd5e1;border-radius:8px;margin:10px 0';el.appendChild(img);}}
 function stopOfficialProgress(){if(officialProgressTicker){clearInterval(officialProgressTicker);officialProgressTicker=0;}}
 function startOfficialProgress(){stopOfficialProgress();officialHardDeadline=Date.now()+18*60*1000;renderOfficialStudentInfo();renderOfficialScore();officialProgressTicker=setInterval(async()=>{renderOfficialStudentInfo();if(!activeOfficialExamId||!engine||officialExamLocked)return;if(Date.now()>=officialHardDeadline){event('EXAM_COMPLETED',{result:'TIME_LIMIT_18_MIN',elapsedMs:18*60*1000,autoEnded:true});return;}try{await apiPost({action:'examprogress',token:window.currentTeacher?.token,examId:activeOfficialExamId,detail:{result:'DANG THI - DANG CAP NHAT',elapsedMs:Math.max(0,18*60*1000-(officialHardDeadline-Date.now())),events:(engine?.events||[]).slice(-500),score:currentOfficialScore(),penaltyCount:countOfficialMinus5Events(engine?.events||[]),lastUpdate:new Date().toISOString()}});}catch(e){console.warn('Exam progress sync failed',e);}},4000);}
@@ -449,13 +453,15 @@ const OFFICIAL_DIRECT_FAIL_EVENTS=new Set(['B01_TAG_111_TIMEOUT','B03_TIMEOUT_30
 function isOfficialDirectFail(type,data={}){return OFFICIAL_DIRECT_FAIL_EVENTS.has(type)||(type==='POSITION_COMPARE'&&String(data.course||'').toLowerCase()==='b03'&&String(data.result||'').toUpperCase()==='QUA_VI_TRI');}
 const OFFICIAL_MINUS5_EVENTS=new Set(['POSITION_COMPARE','TIMED_WARNING_ONLY','POSITION_RULE_120S_TIMEOUT','SPEED_RESULT','COURSE_COMPLETED']);
 function isOfficialMinus5(type,data={}){
-  const c=String(data.course||'').toLowerCase();
-  if(type==='POSITION_COMPARE') return (['b02','b10'].includes(c)&&['QUA_VI_TRI','CHUA_DEN'].includes(String(data.result||'').toUpperCase()))||(c==='b03'&&String(data.result||'').toUpperCase()==='CHUA_DEN');
-  if(type==='SPEED_RESULT') return c==='b11'&&Number(data.speedKmh)<(Number(data.effectiveMinSpeedKmh)||23.75);
-  if(type==='TIMED_WARNING_ONLY') return ['b04','b06','b08','b12'].includes(c)&&Number(data.limitMs||120000)>=120000;
-  if(type==='POSITION_RULE_120S_TIMEOUT') return ['b08','b12'].includes(c);
-  if(type==='COURSE_COMPLETED') return ['b08','b12'].includes(c)&&String(data.result||'').toUpperCase()==='TIMEOUT';
-  return false;
+  const c=String(data.course||'').toLowerCase();let valid=false;
+  if(type==='POSITION_COMPARE') valid=(['b02','b10'].includes(c)&&['QUA_VI_TRI','CHUA_DEN'].includes(String(data.result||'').toUpperCase()))||(c==='b03'&&String(data.result||'').toUpperCase()==='CHUA_DEN');
+  else if(type==='SPEED_RESULT') valid=c==='b11'&&Number(data.speedKmh)<(Number(data.effectiveMinSpeedKmh)||23.75);
+  else if(type==='TIMED_WARNING_ONLY') valid=['b04','b06','b08','b12'].includes(c)&&Number(data.limitMs||120000)>=120000;
+  else if(type==='POSITION_RULE_120S_TIMEOUT') valid=['b08','b12'].includes(c);
+  else if(type==='COURSE_COMPLETED') valid=['b08','b12'].includes(c)&&String(data.result||'').toUpperCase()==='TIMEOUT';
+  if(!valid)return false;
+  const key=officialPenaltyRuleKey(type,data);
+  return !!key&&!!officialPenaltyRuleState&&officialPenaltyRuleState[key]===true;
 }
 function countOfficialMinus5Events(events){
   const seen=new Set();let count=0;
@@ -484,7 +490,8 @@ function event(type,data={}){
   if(activeExamMode==='official'){
     const direct=isOfficialDirectFail(type,entry),minus5=isOfficialMinus5(type,entry);
     if(direct){entry.directFail=true;entry.isError=true;entry.errorCategory='LOAI_TRUC_TIEP';entry.penalty=Number(entry.penalty||25);entry.message=entry.message||entry.faultText||entry.reason||'Lỗi loại trực tiếp';}
-    else if(minus5){entry.isError=true;entry.errorCategory='TRU_DIEM';entry.penalty=5;entry.diemTru=5;entry.message=entry.message||entry.faultText||entry.errorText||type;}
+    else if(minus5){entry.isError=true;entry.errorCategory='TRU_DIEM';entry.penalty=5;entry.diemTru=5;entry.scorePenaltyApplied=true;entry.message=entry.message||entry.faultText||entry.errorText||type;}
+    else if(officialPenaltyRuleKey(type,entry)&&!isOfficialMinus5(type,entry)){entry.isError=true;entry.errorCategory='TRU_DIEM';entry.penalty=0;entry.diemTru=0;entry.scorePenaltyApplied=false;entry.message=entry.message||entry.faultText||entry.errorText||type;}
     else if(entry.error||entry.isError||entry.error_code||entry.error_message||entry.faultText||entry.faultAudio){entry.isError=true;entry.errorCategory=entry.errorCategory||'LOI_KHAC';entry.penalty=Number(entry.penalty||entry.diemTru||0);entry.message=entry.message||entry.faultText||entry.errorText||entry.error_message||type;}
   }
   engine.events.push(entry);persist();
@@ -505,8 +512,8 @@ function event(type,data={}){
   }
   if(type==='EXAM_COMPLETED'&&activeExamMode==='official'&&activeOfficialExamId)completeOfficialExam({...entry,...data,score:currentOfficialScore(),events:engine.events.slice(-500)}).catch(e=>console.error('Save exam result failed',e));
 }
-async function completeOfficialExam(data){if(officialExamLocked)return;officialExamLocked=true;try{const r=await apiPost({action:'completeexam',token:window.currentTeacher?.token,examId:activeOfficialExamId,result:{result:data.result||'HOAN_THANH',elapsedMs:data.elapsedMs||0,completedAt:data.completedAt||new Date().toISOString(),score:String(data.result||'').toUpperCase()==='LOAI_TRUC_TIEP'?0:currentOfficialScore(),directFail:!!data.directFail||String(data.result||'').toUpperCase()==='LOAI_TRUC_TIEP',directFailReason:data.directFailReason||data.reason||'',directFailCourse:data.directFailCourse||'',events:(engine?.events||[]).slice(-500)}});const d=r.data||r;if(!(r.success===true||r.ok===true)||d.ok===false)throw Error(d.message||r.message||'Không lưu được kết quả thi');if(engine){engine.result='STOPPED';persist();}stopTotal18Ticker();stopOfficialProgress();officialHardDeadline=0;stopCamera();const directFail=String(data.result||'').toUpperCase()==='LOAI_TRUC_TIEP';set('status',directFail?'⛔ LOẠI TRỰC TIẾP — ĐÃ CHỐT KẾT QUẢ':'ĐÃ THI — ĐÃ KHÓA LƯỢT THI');alertMsg(directFail?'LOẠI TRỰC TIẾP. ĐÃ GHI NHẬN LỖI VÀ CHỐT KẾT QUẢ KHÔNG ĐẠT.':'ĐÃ LƯU KẾT QUẢ. HỌC VIÊN ĐÃ CHUYỂN SANG ĐÃ THI; CHỈ ADMIN MỚI MỞ KHÓA.',7000);const sb=$('startBtn'),rb=$('retryBtn');if(sb){sb.disabled=true;sb.textContent='🔒 HỌC VIÊN ĐÃ THI';}if(rb)rb.classList.add('hidden');const info=$('candidateInfo');if(info){info.style.whiteSpace='pre-line';info.textContent=`SBD: ${selectedCandidate?.sbd||''}\nHọ và tên: ${selectedCandidate?.hoTen||'Chưa có'}\nKhóa học: ${selectedCandidate?.khoaHoc||'Chưa có'}\nNgày sinh: ${selectedCandidate?.ngaySinh||'Chưa có'}\nSố CCCD: ${selectedCandidate?.cccd||'Chưa có'}\nTrạng thái: DA THI — liên hệ ADMIN để mở khóa.`;}}catch(e){officialExamLocked=false;set('status','LỖI LƯU KẾT QUẢ — CẦN KẾT NỐI MẠNG');alertMsg('CẢNH BÁO: CHƯA XÁC NHẬN LƯU KẾT QUẢ. Giữ nguyên kết nối mạng và báo ADMIN. '+(e.message||''),8000);}}
-function setExamMode(mode){stopOfficialProgress();officialHardDeadline=0;activeExamMode=mode;selectedCandidate=null;activeOfficialExamId=null;officialExamLocked=false;const isOfficial=mode==='official';$('practiceModeBtn')?.classList.toggle('active',!isOfficial);$('officialExamModeBtn')?.classList.toggle('active',isOfficial);$('officialExamPanel')?.classList.toggle('hidden',!isOfficial);renderOfficialScore();$('candidateInfo').textContent=isOfficial?'Tra cứu học viên trước khi bắt đầu thi.':'Đang ở chế độ luyện tập.';$('candidateError').textContent='';const sb=$('startBtn');if(sb){sb.disabled=isOfficial;sb.textContent=isOfficial?'▶ XÁC NHẬN — VÀO THI':'▶ BẮT ĐẦU';sb.classList.remove('running');}if(isOfficial&&String(window.currentTeacher?.quyen||'').toUpperCase()==='ADMIN')$('adminUnlockPanel')?.classList.remove('hidden');else $('adminUnlockPanel')?.classList.add('hidden');}
+async function completeOfficialExam(data){if(officialExamLocked)return;officialExamLocked=true;try{const finalEvents=Array.isArray(data.events)?data.events.slice(-500):(engine?.events||[]).slice(-500);const finalScore=Number.isFinite(Number(data.score))?Number(data.score):currentOfficialScore();const r=await apiPost({action:'completeexam',token:window.currentTeacher?.token,examId:activeOfficialExamId,result:{result:data.result||'HOAN_THANH',elapsedMs:data.elapsedMs||0,completedAt:data.completedAt||new Date().toISOString(),score:String(data.result||'').toUpperCase()==='LOAI_TRUC_TIEP'?0:finalScore,directFail:!!data.directFail||String(data.result||'').toUpperCase()==='LOAI_TRUC_TIEP',directFailReason:data.directFailReason||data.reason||'',directFailCourse:data.directFailCourse||'',events:finalEvents}});const d=r.data||r;if(!(r.success===true||r.ok===true)||d.ok===false)throw Error(d.message||r.message||'Không lưu được kết quả thi');if(engine){engine.result='STOPPED';persist();}stopTotal18Ticker();stopOfficialProgress();officialHardDeadline=0;stopCamera();const directFail=String(data.result||'').toUpperCase()==='LOAI_TRUC_TIEP';set('status',directFail?'⛔ LOẠI TRỰC TIẾP — ĐÃ CHỐT KẾT QUẢ':'ĐÃ THI — ĐÃ KHÓA LƯỢT THI');alertMsg(directFail?'LOẠI TRỰC TIẾP. ĐÃ GHI NHẬN LỖI VÀ CHỐT KẾT QUẢ KHÔNG ĐẠT.':'ĐÃ LƯU KẾT QUẢ. HỌC VIÊN ĐÃ CHUYỂN SANG ĐÃ THI; CHỈ ADMIN MỚI MỞ KHÓA.',7000);const sb=$('startBtn'),rb=$('retryBtn');if(sb){sb.disabled=true;sb.textContent='🔒 HỌC VIÊN ĐÃ THI';}if(rb)rb.classList.add('hidden');const info=$('candidateInfo');if(info){info.style.whiteSpace='pre-line';info.textContent=`SBD: ${selectedCandidate?.sbd||''}\nHọ và tên: ${selectedCandidate?.hoTen||'Chưa có'}\nKhóa học: ${selectedCandidate?.khoaHoc||'Chưa có'}\nNgày sinh: ${selectedCandidate?.ngaySinh||'Chưa có'}\nSố CCCD: ${selectedCandidate?.cccd||'Chưa có'}\nTrạng thái: DA THI — liên hệ ADMIN để mở khóa.`;}}catch(e){officialExamLocked=false;set('status','LỖI LƯU KẾT QUẢ — CẦN KẾT NỐI MẠNG');alertMsg('CẢNH BÁO: CHƯA XÁC NHẬN LƯU KẾT QUẢ. Giữ nguyên kết nối mạng và báo ADMIN. '+(e.message||''),8000);}}
+function setExamMode(mode){stopOfficialProgress();officialHardDeadline=0;officialPenaltyRuleState=null;activeExamMode=mode;selectedCandidate=null;activeOfficialExamId=null;officialExamLocked=false;const isOfficial=mode==='official';$('practiceModeBtn')?.classList.toggle('active',!isOfficial);$('officialExamModeBtn')?.classList.toggle('active',isOfficial);$('officialExamPanel')?.classList.toggle('hidden',!isOfficial);renderOfficialScore();$('candidateInfo').textContent=isOfficial?'Tra cứu học viên trước khi bắt đầu thi.':'Đang ở chế độ luyện tập.';$('candidateError').textContent='';const sb=$('startBtn');if(sb){sb.disabled=isOfficial;sb.textContent=isOfficial?'▶ XÁC NHẬN — VÀO THI':'▶ BẮT ĐẦU';sb.classList.remove('running');}if(isOfficial&&String(window.currentTeacher?.quyen||'').toUpperCase()==='ADMIN')$('adminUnlockPanel')?.classList.remove('hidden');else $('adminUnlockPanel')?.classList.add('hidden');}
 async function lookupOfficialCandidate(){const sbd=$('candidateSbd').value.trim();$('candidateError').textContent='';if(!sbd){$('candidateError').textContent='Nhập số báo danh.';return;}try{const r=await apiPost({action:'lookupstudent',token:window.currentTeacher?.token,sbd}),d=r.data||r;if(!(r.success===true||r.ok===true)||d.ok===false){selectedCandidate=null;if(d.student){const st=d.student;$('candidateInfo').style.whiteSpace='pre-line';$('candidateInfo').textContent=`SBD: ${st.sbd||''}\nHọ và tên: ${st.hoTen||'Chưa có'}\nKhóa học: ${st.khoaHoc||'Chưa có'}\nNgày sinh: ${st.ngaySinh||'Chưa có'}\nSố CCCD: ${st.cccd||'Chưa có'}\nTrạng thái thi: ${st.status||'CHUA THI'}\nQuyền thi: ${st.permission||'Chưa xác định'}`;}else $('candidateInfo').textContent='Chưa có thông tin học viên.';$('candidateError').textContent=d.message||'Không thể tra cứu.';$('startBtn').disabled=true;return;}selectedCandidate=d.student;$('candidateInfo').style.whiteSpace='pre-line';$('candidateInfo').textContent=`SBD: ${d.student.sbd||''}\nHọ và tên: ${d.student.hoTen||'Chưa có'}\nKhóa học: ${d.student.khoaHoc||'Chưa có'}\nNgày sinh: ${d.student.ngaySinh||'Chưa có'}\nSố CCCD: ${d.student.cccd||'Chưa có'}\nTrạng thái: ${d.student.status||''}`;$('startBtn').disabled=false;$('startBtn').textContent='▶ XÁC NHẬN — VÀO THI';renderOfficialStudentInfo();}catch(e){$('candidateError').textContent='Không kết nối được máy chủ. Thi chính thức cần có mạng.';}}
 async function adminUnlockCandidate(){const sbd=$('adminResetSbd').value.trim();if(!sbd){$('adminResetMessage').textContent='Nhập số báo danh.';return;}if(!confirm('Mở khóa cho học viên này để thi lại? Kết quả thi cũ vẫn được giữ.'))return;try{const r=await apiPost({action:'adminresetstudent',token:window.currentTeacher?.token,sbd}),d=r.data||r;$('adminResetMessage').textContent=d.message||(d.ok?'Đã mở khóa.':'Không thực hiện được.');if(d.ok){$('candidateSbd').value=sbd;await lookupOfficialCandidate();}}catch(e){$('adminResetMessage').textContent='Lỗi kết nối máy chủ: '+(e.message||e);}}
 
@@ -1505,6 +1512,13 @@ class ExamEngine{
      set('course','KT');showPositionConfirm(false);
      event('COURSE_ANNOUNCED',{course:'KT',tag:141,announceTagMissed:true,mode:'practice'});
    }
+   // THI CHÍNH THỨC: TAG 141 chỉ hợp lệ khi đã vào đúng bài KT (bài 14).
+   // Không cho TAG kết thúc xuất hiện sớm làm reset hoặc chốt nhầm lượt thi.
+   if(id===141&&activeExamMode==='official'&&(!this.current||this.current.key!=='KT'||this.index!==ORDER.length-1)){
+      event('OFFICIAL_TAG_141_IGNORED_WRONG_SEQUENCE',{tag:141,currentCourse:this.current?.key||'',courseIndex:this.index,expectedCourse:'KT'});
+      set('status','CẢNH BÁO — TAG 141 CHƯA ĐÚNG TRÌNH TỰ, CHƯA KẾT THÚC LƯỢT THI');
+      return;
+   }
    // B08/B12: không mở khóa TAG lần 2 chỉ vì thấy TAG khác hoặc mất 1 frame.
    // Việc xác nhận TAG lần 1 đã rời khung được debounce trong update().
    if(id===141&&!this.tag141Latched&&!this.tag141Seen){
@@ -1587,7 +1601,21 @@ class ExamEngine{
       else if(!this.tag141AbsentAt)this.tag141AbsentAt=t;
       else if(t-this.tag141AbsentAt>=500){this.tag141Latched=false;this.tag141AbsentAt=0;event('TAG_141_LATCH_RELEASED',{absentMs:500});}
     }
-    if(this.tag141Seen && this.tag141ResetAt>0 && t>=this.tag141ResetAt){ this.resetAfterTag141(t); return; }
+    if(this.tag141Seen && this.tag141ResetAt>0 && t>=this.tag141ResetAt){
+      if(activeExamMode==='official'&&activeOfficialExamId&&!officialExamLocked){
+        // THI CHÍNH THỨC: TAG 141 là tín hiệu chốt lượt. Tính điểm và chụp toàn bộ sự kiện
+        // trước khi khóa engine; tuyệt đối không chạy reset vòng như chế độ luyện tập.
+        const finalEvents=(this.events||[]).slice(-500);
+        const finalScore=currentOfficialScore();
+        const elapsedMs=Math.max(0,Date.now()-this.startedAt);
+        this.tag141ResetDone=true;this.tag141ResetAt=0;this.result='COMPLETED';
+        event('EXAM_COMPLETED',{elapsedMs,result:'COMPLETED',trigger:'TAG_141_DETECTED',score:finalScore,events:finalEvents});
+        stopTotal18Ticker();stopOfficialProgress();
+        set('status','ĐÃ NHẬN TAG 141 — ĐANG KIỂM TRA ĐIỂM VÀ CHỐT KẾT QUẢ');
+        return;
+      }
+      this.resetAfterTag141(t); return;
+    }
    if(this.result!=='RUNNING')return;
    if(this.emergencyPendingAt&&t>=this.emergencyPendingAt&&!this.emergencyTriggered){
      this.emergencyPendingAt=0;this.emergencyTriggered=true;this.tagLockUntil=t+10000;
@@ -1772,6 +1800,10 @@ async function startExam(){
   stopTotal18Ticker();
   showPositionConfirm(false);
   if(!window.currentTeacher){alertMsg('Chưa đăng nhập giáo viên');return}
+  if(activeExamMode==='official'){
+    try{await loadOfficialPenaltyRuleState();}
+    catch(e){alertMsg('Không thể tải cấu hình lỗi trừ điểm ADMIN. Chưa bắt đầu thi để tránh chấm sai. '+(e.message||''),7000);return;}
+  }else{officialPenaltyRuleState=null;}
   const sb=$('startBtn');
   // Chuyển ngay sang trạng thái ĐỢI XUẤT PHÁT khi bấm nút.
   if(sb){sb.disabled=true;sb.textContent='⏳ ĐỢI XUẤT PHÁT';sb.classList.add('running')}
