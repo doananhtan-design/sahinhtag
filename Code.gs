@@ -796,13 +796,24 @@ function examComplete_(token,examId,detail){
     var cBy=examCol_(st.headers,['CAPNHATBOI']);if(cBy>=0)st.sh.getRange(st.row,cBy+1).setValue(sess.taiKhoan);
     // Tạo duy nhất một lệnh in cho mỗi lượt thi; thời gian chờ được tính bằng giờ máy chủ.
     printQueueEnqueue_(examId,st.sbd,st.hoTen,end);
+    var resultEventId='RESULT_'+examId;
     if(merged.directFail){
+      // Phát thông báo lỗi loại trực tiếp trước, sau đó luôn phát thông báo THI TRƯỢT.
       var failEv=(merged.events||[]).filter(function(ev){return ev&&ev.directFail;}).slice(-1)[0]||{};
       var failAudio=examResolveViolationAudioPath_(failEv);
-      var failEventId=String(failEv.eventId||('DIRECT_'+examId));
-      examQueueAnnouncement_(examId,st.sbd,st.hoTen,'LOAI_TRUC_TIEP',examAnnouncementEventText_('LOAI_TRUC_TIEP',{sbd:st.sbd,hoTen:st.hoTen,message:failEv.message||failEv.faultText||failEv.type||'Lỗi loại trực tiếp'}),'FAULT_'+failEventId,failAudio);
-    }else if(!examAnnouncementHasEvent_('RESULT_'+examId)){var passed=Number(merged.score||0)>=80;var announceType=passed?'THI_DAT':'THI_TRUOT';examQueueAnnouncement_(examId,st.sbd,st.hoTen,announceType,examAnnouncementEventText_(announceType,{sbd:st.sbd,hoTen:st.hoTen,score:merged.score}),'RESULT_'+examId);}
-    active.status='COMPLETED';active.completedAt=end.toISOString();props.setProperty(key,JSON.stringify(active));return {ok:true,status:'DA THI',eventsSaved:(merged.events||[]).length,directFail:!!merged.directFail,printQueued:true,printAt:new Date(end.getTime()+20000).toISOString()};
+      var failEventId='FAULT_'+String(failEv.eventId||('DIRECT_'+examId));
+      if(!examAnnouncementHasEvent_(failEventId)){
+        examQueueAnnouncement_(examId,st.sbd,st.hoTen,'LOAI_TRUC_TIEP',examAnnouncementEventText_('LOAI_TRUC_TIEP',{sbd:st.sbd,hoTen:st.hoTen,message:failEv.message||failEv.faultText||failEv.type||'Lỗi loại trực tiếp'}),failEventId,failAudio);
+      }
+      if(!examAnnouncementHasEvent_(resultEventId)){
+        examQueueAnnouncement_(examId,st.sbd,st.hoTen,'THI_TRUOT',examAnnouncementEventText_('THI_TRUOT',{sbd:st.sbd,hoTen:st.hoTen,score:0}),resultEventId,'');
+      }
+    }else if(!examAnnouncementHasEvent_(resultEventId)){
+      var passed=Number(merged.score||0)>=80;
+      var announceType=passed?'THI_DAT':'THI_TRUOT';
+      examQueueAnnouncement_(examId,st.sbd,st.hoTen,announceType,examAnnouncementEventText_(announceType,{sbd:st.sbd,hoTen:st.hoTen,score:merged.score}),resultEventId,'');
+    }
+    active.status='COMPLETED';active.completedAt=end.toISOString();props.setProperty(key,JSON.stringify(active));return {ok:true,status:'DA THI',eventsSaved:(merged.events||[]).length,directFail:!!merged.directFail,score:Number(merged.score||0),passed:!merged.directFail&&Number(merged.score||0)>=80,printQueued:true,printAt:new Date(end.getTime()+20000).toISOString()};
   }finally{lock.releaseLock();}
 }
 function examProgress_(token,examId,detail){
@@ -1405,6 +1416,18 @@ function examQueueAnnouncement_(examId,sbd,hoTen,type,message,eventId,audioPath)
   // Keep SBD as text so leading zeroes are never lost.
   sh.getRange(row,3).setNumberFormat('@').setValue(String(sbd||''));
   return row-1;
+}
+
+
+function examAnnouncementHasEvent_(eventId){
+  eventId=String(eventId||'');
+  if(!eventId)return false;
+  var sh=examAnnouncementSheet_();
+  var last=sh.getLastRow();
+  if(last<2)return false;
+  var ids=sh.getRange(2,7,last-1,1).getDisplayValues();
+  for(var i=0;i<ids.length;i++)if(String(ids[i][0])===eventId)return true;
+  return false;
 }
 
 function examAnnouncementPoll_(token,afterId,initialize){
