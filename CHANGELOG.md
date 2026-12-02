@@ -33,3 +33,22 @@
 - Sửa biến điểm trong examLogEvent_ và nội dung thông báo lỗi trừ 5 điểm.
 - Chỉ sửa app.js, AdminKetQua.html, GAS_BACKEND/AdminKetQua.html, Code.gs, GAS_BACKEND/Code.gs, VERSION.txt và CHANGELOG.md; giữ nguyên các tài nguyên TAG/audio và chế độ luyện tập.
 - Kiểm tra cú pháp tĩnh; cần kiểm thử tích hợp thực tế với Apps Script/Sheets, trình duyệt Admin, loa MP3 và máy thi.
+
+
+## V3.2.3 – Chốt điểm và phát thanh kết quả ĐẠT/TRƯỢT
+- Khi học viên bị lỗi loại trực tiếp: máy chủ xác nhận loại trực tiếp, chốt 0/100, xếp hàng phát thanh báo lỗi trước rồi phát thông báo THI TRƯỢT.
+- Khi học viên hoàn thành bài thi (TAG 141): máy chủ tính điểm từ toàn bộ sự kiện và cấu hình trừ điểm; từ 80 điểm trở lên lưu ĐẠT và phát `thidat.mp3`, dưới 80 lưu KHÔNG ĐẠT và phát `thitruot.mp3`.
+- Bổ sung hàm kiểm tra EVENT_ID của hàng đợi phát thanh để tránh lỗi hàm chưa định nghĩa và hạn chế phát trùng.
+- Đồng bộ mã lỗi B01_TAG_02_TIMEOUT giữa PWA và bộ máy tính điểm phía máy chủ.
+- Đồng bộ phiên bản PWA và đổi cache Service Worker sang V3.2.3.
+- Không sửa logic chế độ luyện tập, luật TAG, cấu hình điểm trừ, hoặc tài nguyên âm thanh.
+- Đã kiểm tra cú pháp tĩnh; cần kiểm thử tích hợp thực tế với Apps Script/Sheets, loa ADMIN và máy thi trước khi sử dụng chính thức.
+
+
+## V3.2.5 – Sửa luồng kết thúc bài thi chính thức
+- Đồng bộ danh sách lỗi LOẠI-KT giữa PWA và backend, bổ sung nhận diện `B01_TAG_111_TIMEOUT`.
+- Khi chốt lượt, nhận diện LOẠI-KT từ cả cờ `directFail` và mã kết quả; không để lỗi bị lưu như hoàn thành thông thường.
+- Gửi lại yêu cầu chốt kết quả tối đa 3 lần khi mất phản hồi mạng, dùng cùng `examId` để backend xử lý idempotent, tránh tạo kết quả/phát thanh trùng.
+- Backend tiếp tục là nguồn chốt điểm cuối cùng: LOẠI-KT = 0 điểm; hoàn thành TAG 141 thì tính điểm theo cấu hình ADMIN, từ 80 điểm là ĐẠT.
+- Giữ nguyên in biên bản A4 dọc; không thay đổi `AdminKetQua.html`, XML, ảnh học viên, luật TAG hoặc chế độ luyện tập.
+- Kiểm tra cú pháp tĩnh; chưa triển khai Apps Script và chưa kiểm thử thiết bị thực tế.
