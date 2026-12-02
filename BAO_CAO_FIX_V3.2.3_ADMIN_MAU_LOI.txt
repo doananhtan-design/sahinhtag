@@ -1,0 +1,31 @@
+SA HINH AI V3.2.3 — BAO CAO XU LY ADMIN KET QUA
+
+Ban goc: sahinhtagchuan.zip (ban da duoc nguoi dung xac nhan)
+Pham vi:
+- AdminKetQua.html: giao dien quan ly hoc vien thi.
+- index.html/app.js/sw.js/VERSION.txt: dong bo nhan phien ban va cache PWA.
+
+Thay doi:
+1. Them nhan PHIEN BAN V3.2.3 tren giao dien AdminKetQua.
+2. Dong bo nhan V3.2.3 tren PWA va DEPLOY_VERSION.
+3. Tang cache key Service Worker de PWA tai lai ban moi.
+4. Mau o loi:
+   - LOAI-KT: do sam.
+   - Tru 5d: do tuoi.
+   CSS dung !important cho hai trang thai de tranh style bang ghi de.
+5. Nhan dien loi mo rong cac truong errorCategory/category/loaiLoi,
+   diemTru/diem_tru/pointsDeducted; xu ly ca gia tri diem tru am.
+6. Neu su kien loi khong co ma bai, tu suy ra bai gan nhat trong chuoi su kien
+   cua cung hoc vien; loi loai truc tiep khong co directFailCourse cung duoc
+   gan bai cuoi cung co the xac dinh de hien thi trong bang.
+
+Bao toan:
+- Khong sua logic cham diem trong Code.gs.
+- Khong sua logic TAG, camera, audio, timer hay che do luyen tap trong app.js;
+  chi cap nhat chuoi phien ban.
+- Khong sua chuc nang phat thanh MP3 trong AdminKetQua.
+
+Gioi han kiem thu:
+- Kiem tra cu phap JavaScript va CSS/HTML tinh.
+- Khong the xac nhan Apps Script dang chay, Google Sheets, trinh duyet that,
+  camera hoac loa tu moi truong nay.
