@@ -33,3 +33,14 @@
 - Sửa biến điểm trong examLogEvent_ và nội dung thông báo lỗi trừ 5 điểm.
 - Chỉ sửa app.js, AdminKetQua.html, GAS_BACKEND/AdminKetQua.html, Code.gs, GAS_BACKEND/Code.gs, VERSION.txt và CHANGELOG.md; giữ nguyên các tài nguyên TAG/audio và chế độ luyện tập.
 - Kiểm tra cú pháp tĩnh; cần kiểm thử tích hợp thực tế với Apps Script/Sheets, trình duyệt Admin, loa MP3 và máy thi.
+
+
+## V3.2.4 – Khóa đúng thứ tự bài thi chính thức và chốt bằng TAG 141
+- Thi chính thức bắt buộc đi đúng thứ tự B01 → B13 → KT (bài 14); TAG báo bài đầu tiên phải là B01.
+- Bỏ qua bài, quay lại bài trước hoặc nhận TAG báo bài sai thứ tự đều ghi nhận `OFFICIAL_WRONG_SEQUENCE`, loại trực tiếp và gửi MP3 `audio/THKC/saiquytrinh.mp3`.
+- TAG 141 xuất hiện trước khi vào đúng KT/bài 14 là lỗi loại trực tiếp; TAG 141 hợp lệ mới chốt vòng thi.
+- Hết 18 phút không tự chốt kết quả ở luồng đồng bộ; tiếp tục cảnh báo và chờ TAG 141 theo bộ đếm tổng của ExamEngine.
+- Giữ ngưỡng máy chủ hiện có: điểm còn lại >= 80/100 phát `thidat.mp3`; dưới 80 phát `thitruot.mp3`; lỗi loại trực tiếp phát MP3 quy trình.
+- Admin kiểm tra bắt buộc có `audio/THKC/saiquytrinh.mp3` trước khi bật phát thanh.
+- Chỉ thay đổi luồng thi chính thức trong `app.js`, nhãn phiên bản/cache PWA và kiểm tra file audio bắt buộc trong `GAS_BACKEND/AdminKetQua.html`; không sửa TAG/bài của chế độ luyện tập, không sửa luật trừ điểm và không thay đổi Code.gs.
+- Đã kiểm tra cú pháp JavaScript và mô phỏng thứ tự TAG: B01 đầu tiên hợp lệ; B02 đầu tiên, nhảy B01→B03 và quay ngược B02→B01 đều bị loại; chế độ luyện tập giữ hành vi cũ. Chưa kiểm thử thiết bị thật/Google Apps Script.
