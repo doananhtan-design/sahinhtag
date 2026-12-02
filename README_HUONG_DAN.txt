@@ -1,4 +1,4 @@
-SA HINH AI V3.2 - ADMIN GRID 14 BAI + CHOT KET QUA BANG TAG 141
+SA HINH AI V3.1 - ADMIN GRID 14 BAI + CHOT KET QUA BANG TAG 141
 
 CAC THAY DOI
 1. Bang ADMIN hien thi du 14 cot theo trinh tu: BAI 01 den BAI 13 va BAI 14 (KT).
@@ -37,8 +37,9 @@ KIEM THU TINH DIEM DA CHAY (UNIT TEST)
 - Da chay node --check cho app.js va Code.gs; chua chay integration test voi Google Apps Script / Google Sheets / camera that.
 
 
-PATCH TẠM THEO KẾT QUẢ KIỂM TRA THỰC TẾ (01/12/2026)
-1. BÀI 01: Đã loại bỏ TAG 201 khỏi cấu hình dự phòng. Sau lệnh xuất phát, bộ đếm 30 giây chờ TAG 02; nhận TAG 02 thì kết thúc Bài 01. Quá 30 giây không thấy TAG 02 thì phát qua30s.mp3 và ghi nhận lỗi timeout.
-2. BÀI 03: Sau khi xác nhận DỪNG XE tại TAG 32, bộ đếm 30 giây tiếp tục chạy cho đến khi phát hiện TAG 04. Nhận TAG 04 thì dừng bộ đếm. Quá 30 giây chưa thấy TAG 04 thì phát qua30s.mp3 và ghi nhận timeout.
-3. Chỉ sửa app.js; giữ nguyên Code.gs và AdminKetQua.html. Không sửa luồng MODE LUYỆN TẬP.
-4. Đã kiểm tra cú pháp JavaScript bằng Node.js. Chưa chạy thử camera/TAG thật hoặc kết nối Apps Script/Google Sheets.
+CAP NHAT PHAT THANH - CHECKBOX VA LUU THU MUC AUDIO
+1. Trang Admin mac dinh danh dau BẬT PHÁT THANH moi khi mo trang. Sau khi dang nhap, he thong tu khoi phuc thu muc audio da luu va tu dong bat hang doi phat thanh.
+2. Chon CHỌN / LƯU THƯ MỤC AUDIO mot lan. Tren Chrome/Edge, uu tien chon thu muc audio bang hop thoai he thong; trinh duyet luu Directory Handle trong IndexedDB va nho ten thu muc mac dinh.
+3. Neu trinh duyet xoa du lieu trang, doi may, doi tai khoan trinh duyet, hoac khong con quyen doc thu muc, can chon lai thu muc audio. File input fallback chi nho ten/duong dan tuong doi, khong the tu khoi phuc quyen doc sau khi tai lai trang.
+4. Checkbox tat se dung hang doi phat thanh ngay; checkbox bat se khoi dong lai. Trang moi mac dinh luon bat theo yeu cau.
+5. Chrome/Edge co the chan tu dong phat tieng neu chua co thao tac nguoi dung tren trang. Neu lan dau vao trang ma loa chua phat, bam THỬ GIỌNG NỮ mot lan de mo khoa phat audio. Hang doi van tu dong chay khi checkbox bat.
