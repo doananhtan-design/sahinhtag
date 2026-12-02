@@ -1,5 +1,5 @@
 /* SA HÌNH AI — full browser/PWA port of the Python central loop + B01..B13 + KT + THKC. */
-const DEPLOY_VERSION='V3.2.4';
+const DEPLOY_VERSION='V3.2.5';
 const COURSE_DEFS={
  b01:{announce:1,start:111,name:'Bài 01: Xuất phát',limit:20},
  b02:{announce:2,start:21,backupStart:202,check:22,name:'Bài 02: Dừng xe nhường đường',limit:120,areaMin:1781,areaMax:6781},
@@ -535,41 +535,81 @@ function event(type,data={}){
   }
   if(type==='EXAM_COMPLETED'&&activeExamMode==='official'&&activeOfficialExamId)completeOfficialExam({...entry,...data,score:currentOfficialScore(),events:engine.events.slice(-500)}).catch(e=>console.error('Save exam result failed',e));
 }
+function resetOfficialScreenForNextCandidate(outcomeLabel, finalScore){
+  // Chỉ dùng cho luồng thi chính thức sau khi máy chủ xác nhận đã lưu kết quả.
+  // Không tác động chế độ luyện tập.
+  try{ if(engine){engine.result='STOPPED';persist();} }catch(e){console.warn('Persist completed official exam:',e);}
+  stopTotal18Ticker();
+  stopOfficialProgress();
+  officialHardDeadline=0;
+  stopCamera();
+  showPositionConfirm(false);
+
+  // Kết thúc phiên hiện tại và làm sạch màn hình để tiếp nhận học viên kế tiếp.
+  engine=null;
+  try{localStorage.removeItem('sahinh_exam_v2');}catch(_){}
+  selectedCandidate=null;
+  activeOfficialExamId=null;
+  officialExamLocked=false;
+
+  const sb=$('startBtn'), rb=$('retryBtn'), info=$('candidateInfo'), sbdInput=$('candidateSbd');
+  if(sbdInput)sbdInput.value='';
+  if(info){
+    info.style.whiteSpace='normal';
+    info.textContent=`Lượt thi vừa kết thúc: ${outcomeLabel}${Number.isFinite(Number(finalScore))?` (${Number(finalScore)}/100)`:''}.\nTra cứu SBD học viên tiếp theo để bắt đầu lượt thi mới.`;
+  }
+  if($('candidateError'))$('candidateError').textContent='';
+  if(sb){
+    sb.disabled=true;
+    sb.textContent='▶ XÁC NHẬN — VÀO THI';
+    sb.classList.remove('running');
+  }
+  if(rb){rb.classList.add('hidden');rb.disabled=false;rb.textContent='↻ THI LẠI';}
+
+  set('course','WAITING');
+  set('tag','--');
+  set('timer','00:00');
+  set('stable','0.0s');
+  set('courseTimer','--');
+  hideSecondaryTimer();
+  set('totalTimer','18:00');
+  set('totalTimerBig','18:00');
+  set('totalClockHint','Chờ học viên tiếp theo');
+  set('status',`ĐÃ KẾT THÚC LƯỢT THI — ${outcomeLabel.toUpperCase()} — CHỜ HỌC VIÊN TIẾP THEO`);
+  renderOfficialScore();
+  alertMsg(`ĐÃ CHỐT KẾT QUẢ: ${outcomeLabel}. Màn hình đã chuyển sang chờ học viên tiếp theo.`,6000);
+}
+
 async function completeOfficialExam(data){
   if(officialExamLocked)return;
   officialExamLocked=true;
   try{
     const finalEvents=Array.isArray(data.events)?data.events.slice(-500):(engine?.events||[]).slice(-500);
     const finalScore=Number.isFinite(Number(data.score))?Number(data.score):currentOfficialScore();
-    const directFail=String(data.result||'').toUpperCase()==='LOAI_TRUC_TIEP';
-    const r=await apiPost({action:'completeexam',token:window.currentTeacher?.token,examId:activeOfficialExamId,result:{result:data.result||'HOAN_THANH',elapsedMs:data.elapsedMs||0,completedAt:data.completedAt||new Date().toISOString(),score:directFail?0:finalScore,directFail:!!data.directFail||directFail,directFailReason:data.directFailReason||data.reason||'',directFailCourse:data.directFailCourse||'',events:finalEvents}});
+    const directFail=!!data.directFail||String(data.result||'').toUpperCase()==='LOAI_TRUC_TIEP';
+    const resultPayload={
+      result:directFail?'LOAI_TRUC_TIEP':(data.result||'HOAN_THANH'),
+      elapsedMs:data.elapsedMs||0,
+      completedAt:data.completedAt||new Date().toISOString(),
+      score:directFail?0:finalScore,
+      directFail,
+      directFailReason:data.directFailReason||data.reason||'',
+      directFailCourse:data.directFailCourse||'',
+      events:finalEvents
+    };
+    const r=await apiPost({action:'completeexam',token:window.currentTeacher?.token,examId:activeOfficialExamId,result:resultPayload});
     const d=r.data||r;
     if(!(r.success===true||r.ok===true)||d.ok===false)throw Error(d.message||r.message||'Không lưu được kết quả thi');
-    if(engine){engine.result='STOPPED';persist();}
-    stopTotal18Ticker();stopOfficialProgress();officialHardDeadline=0;stopCamera();
-    showPositionConfirm(false);
-    const sb=$('startBtn'),rb=$('retryBtn'),info=$('candidateInfo'),sbdInput=$('candidateSbd');
-    if(directFail){
-      // Chỉ kết thúc lượt của học viên vi phạm; đưa giao diện về trạng thái chờ học viên kế tiếp.
-      selectedCandidate=null;activeOfficialExamId=null;officialExamLocked=false;
-      if(sbdInput)sbdInput.value='';
-      if(info){info.style.whiteSpace='normal';info.textContent='Đã kết thúc lượt thi do lỗi LOẠI-KT. Tra cứu SBD học viên tiếp theo.';}
-      if($('candidateError'))$('candidateError').textContent='';
-      if(sb){sb.disabled=true;sb.textContent='▶ XÁC NHẬN — VÀO THI';sb.classList.remove('running');}
-      if(rb)rb.classList.add('hidden');
-      set('course','WAITING');set('tag','--');set('timer','00:00');set('stable','0.0s');set('courseTimer','--');hideSecondaryTimer();
-      set('totalTimer','18:00');set('totalTimerBig','18:00');set('totalClockHint','Chờ học viên tiếp theo');
-      set('status','CHỜ HỌC VIÊN TIẾP THEO — ĐÃ KẾT THÚC LƯỢT THI');
-      alertMsg('LOẠI-KT. Đã chốt kết quả và chuyển về màn hình chờ học viên tiếp theo.',6000);
-    }else{
-      set('status','ĐÃ THI — ĐÃ KHÓA LƯỢT THI');
-      alertMsg('ĐÃ LƯU KẾT QUẢ. HỌC VIÊN ĐÃ CHUYỂN SANG ĐÃ THI; CHỈ ADMIN MỚI MỞ KHÓA.',7000);
-      if(sb){sb.disabled=true;sb.textContent='🔒 HỌC VIÊN ĐÃ THI';}
-      if(rb)rb.classList.add('hidden');
-      if(info){info.style.whiteSpace='pre-line';info.textContent=`SBD: ${selectedCandidate?.sbd||''}\nHọ và tên: ${selectedCandidate?.hoTen||'Chưa có'}\nKhóa học: ${selectedCandidate?.khoaHoc||'Chưa có'}\nNgày sinh: ${selectedCandidate?.ngaySinh||'Chưa có'}\nSố CCCD: ${selectedCandidate?.cccd||'Chưa có'}\nTrạng thái: DA THI — liên hệ ADMIN để mở khóa.`;}
-    }
+
+    // Chỉ chuyển màn hình sau khi máy chủ xác nhận lưu và xếp hàng phát thanh kết quả.
+    const serverDirectFail=d.directFail===true||directFail;
+    const serverScore=Number.isFinite(Number(d.score))?Number(d.score):(serverDirectFail?0:finalScore);
+    const passed=!serverDirectFail&&(d.passed===true||serverScore>=80);
+    const outcomeLabel=serverDirectFail?'KHÔNG ĐẠT — LOẠI TRỰC TIẾP':(passed?'THI ĐẠT':'THI TRƯỢT');
+    resetOfficialScreenForNextCandidate(outcomeLabel,serverDirectFail?0:serverScore);
   }catch(e){
-    officialExamLocked=false;set('status','LỖI LƯU KẾT QUẢ — CẦN KẾT NỐI MẠNG');
+    officialExamLocked=false;
+    set('status','LỖI LƯU KẾT QUẢ — CẦN KẾT NỐI MẠNG');
     alertMsg('CẢNH BÁO: CHƯA XÁC NHẬN LƯU KẾT QUẢ. Giữ nguyên kết nối mạng và báo ADMIN. '+(e.message||''),8000);
   }
 }
