@@ -1,0 +1,33 @@
+BAO CAO FIX V3.2.5 — KET THUC VONG THI VA CHUYEN HOC VIEN TIEP THEO
+
+1. Khi TAG 141 hop le ket thuc bai 14:
+   - May chu luu ket qua va dua thong bao THI DAT neu diem >=80, THI TRUOT neu diem <80 vao hang doi phat thanh.
+   - PWA chi chuyen ve man hinh cho hoc vien tiep theo sau khi may chu xac nhan luu ket qua.
+
+2. Khi loi loai truc tiep:
+   - May chu dua MP3 loi loai truc tiep vao hang doi, sau do dua THI_TRUOT / audio/thitruot.mp3 vao hang doi.
+   - PWA chuyen ve man hinh cho hoc vien tiep theo sau khi luu ket qua thanh cong.
+
+3. Man hinh cho hoc vien tiep theo:
+   - Dung camera, dung bo dem va dong ho tong.
+   - Xoa SBD da tra cuu, xoa thong tin hoc vien cu.
+   - Hien thi trang thai ket qua vua roi, dat lai nut xac nhan o trang thai cho tra cuu SBD moi.
+   - Xoa trang thai engine cu trong bo nho cuc bo de tranh hien thi diem/su kien cu.
+
+4. Sua loi thieu ham examAnnouncementHasEvent_ trong Code.gs:
+   - Them kiem tra EVENT_ID trong sheet PHAT_THANH_SA_HINH.
+   - Chong tao lap thong bao khi completeexam duoc goi lai.
+   - Ap dung dong bo cho Code.gs goc va GAS_BACKEND/Code.gs.
+
+5. Bao toan:
+   - Khong sua luong luyen tap.
+   - Khong sua TAG, thu tu bai, cong thuc diem, quy tac tru diem.
+   - Khong them TTS; giu MP3 thong bao qua hang doi ADMIN.
+
+Kiem tra:
+- Can chay node --check voi app.js va JavaScript trich tu AdminKetQua.
+- Code.gs duoc kiem tra cu phap sau khi doi duoi sang .js.
+- ZIP testzip.
+- Chua kiem thu tren Google Apps Script, trinh duyet/camera va loa thuc te.
+
+6. Diem hien thi tren man hinh sau khi ket thuc lay tu diem may chu da tinh lai; khong chi dua vao diem client.
