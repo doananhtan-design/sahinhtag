@@ -18,7 +18,6 @@
 
 const APP = {
   NAME: 'SA HÌNH AI',
-  VERSION: 'V3.1',
   AUDIO_FOLDER_NAME: 'SA_HINH_AI_AUDIO',
   SHEET_TEACHER: 'GIAO_VIEN',
   SHEET_AUDIO: 'AUDIO_CONFIG',
@@ -75,7 +74,7 @@ function setupSystem() {
     AUDIO_VERSION: '1',
     AUTO_SYNC_AUDIO: 'TRUE',
     COMPANY_NAME: 'TRUNG TÂM ĐÀO TẠO LÁI XE',
-    APP_VERSION: 'V3.1'
+    APP_VERSION: 'V2.30'
   };
 
   const existing = {};
@@ -672,35 +671,21 @@ function examHeaders_(sh){
 }
 function examCol_(headers,names){var normalized=names.map(examNormalizeHeader_);for(var i=0;i<headers.length;i++)if(normalized.indexOf(headers[i])>=0)return i;return -1;}
 function examFindStudent_(sbd){
-  var sh=examEnsureSheets_().roster, h=examHeaders_(sh), cS=examCol_(h,['SBD','Số báo danh','MAHOCVIEN']), cN=examCol_(h,['Họ và Tên','Họ tên','Tên học viên','Tên']), cC=examCol_(h,['CCCD','Số CCCD','Số căn cước','CMND']), cDOB=examCol_(h,['Ngày sinh','Ngày tháng năm sinh','DOB','DateOfBirth']), cCourse=examCol_(h,['Khóa học','Khoa','Course']), cT=examCol_(h,['TRANG_THAI_THI']), cPhoto=examCol_(h,['ANH_FILE_ID','PHOTO_FILE_ID','HINH_ANH_FILE_ID','ANH_CHAN_DUNG_FILE_ID','ANH_HOC_VIEN_FILE_ID','ANH_DAI_DIEN_FILE_ID','AVATAR_FILE_ID','IMAGE_FILE_ID','PHOTO_ID','AVATAR','PHOTO','HINH_ANH','ANH']);
+  var sh=examEnsureSheets_().roster, h=examHeaders_(sh), cS=examCol_(h,['SBD','Số báo danh','MAHOCVIEN']), cN=examCol_(h,['Họ và Tên','Họ tên','Tên học viên','Tên']), cC=examCol_(h,['CCCD','Số CCCD','Số căn cước','CMND']), cDOB=examCol_(h,['Ngày sinh','Ngày tháng năm sinh','DOB','DateOfBirth']), cCourse=examCol_(h,['Khóa học','Khoa','Course']), cT=examCol_(h,['TRANG_THAI_THI']), cPhoto=examCol_(h,['ANH_FILE_ID','PHOTO_FILE_ID','HINH_ANH_FILE_ID','ANH_CHAN_DUNG_FILE_ID']);
   var cPermission=examCol_(h,['Trạng thái','Trạng thái học viên','Quyền thi']);
   if(cS<0)return {error:'Thiếu cột SBD (hoặc CCCD) trong sheet DANH_SACH_HOC_VIEN.'};
   if(sh.getLastRow()<2)return {error:'Sheet DANH_SACH_HOC_VIEN chưa có dữ liệu học viên.'};
   var rows=sh.getRange(2,1,sh.getLastRow()-1,sh.getLastColumn()).getDisplayValues(), key=String(sbd||'').trim().toUpperCase();
-  for(var i=0;i<rows.length;i++)if(String(rows[i][cS]||'').trim().toUpperCase()===key){return {sh:sh,row:i+2,sbd:String(rows[i][cS]||''),hoTen:cN>=0?String(rows[i][cN]||''):'',cccd:cC>=0?String(rows[i][cC]||''):'',ngaySinh:cDOB>=0?String(rows[i][cDOB]||''):'',khoaHoc:cCourse>=0?String(rows[i][cCourse]||''):'',status:cT>=0?examNormalizeHeader_(String(rows[i][cT]||'CHUA THI')):'CHUATHI',permission:cPermission>=0?String(rows[i][cPermission]||'').trim():'',photoFileId:cPhoto>=0?examNormalizeDriveFileId_(rows[i][cPhoto]):'',statusCol:cT,headers:h};}
+  for(var i=0;i<rows.length;i++)if(String(rows[i][cS]||'').trim().toUpperCase()===key){return {sh:sh,row:i+2,sbd:String(rows[i][cS]||''),hoTen:cN>=0?String(rows[i][cN]||''):'',cccd:cC>=0?String(rows[i][cC]||''):'',ngaySinh:cDOB>=0?String(rows[i][cDOB]||''):'',khoaHoc:cCourse>=0?String(rows[i][cCourse]||''):'',status:cT>=0?examNormalizeHeader_(String(rows[i][cT]||'CHUA THI')):'CHUATHI',permission:cPermission>=0?String(rows[i][cPermission]||'').trim():'',photoFileId:cPhoto>=0?String(rows[i][cPhoto]||'').trim():'',statusCol:cT,headers:h};}
   return null;
 }
 
-function examNormalizeDriveFileId_(value){
-  var s=String(value||'').trim(); if(!s)return '';
-  var m=s.match(/\/file\/d\/([A-Za-z0-9_-]+)/); if(m)return m[1];
-  m=s.match(/[?&]id=([A-Za-z0-9_-]+)/); if(m)return m[1];
-  return s;
-}
 function examPhotoDataUri_(fileId){
-  fileId=examNormalizeDriveFileId_(fileId); if(!fileId)return '';
+  fileId=String(fileId||'').trim(); if(!fileId)return '';
   try{
-    var f=DriveApp.getFileById(fileId), blob=f.getBlob();
-    var mime=String(f.getMimeType()||blob.getContentType()||'').toLowerCase();
-    if(mime==='image/jpg')mime='image/jpeg';
-    if(mime!=='image/jpeg'&&mime!=='image/png'&&mime!=='image/webp'){
-      var name=String(f.getName()||'').toLowerCase();
-      if(/\.jpe?g$/.test(name))mime='image/jpeg';
-      else if(/\.png$/.test(name))mime='image/png';
-      else if(/\.webp$/.test(name))mime='image/webp';
-      else return '';
-    }
-    var bytes=blob.getBytes(); if(bytes.length>1800000)return '';
+    var f=DriveApp.getFileById(fileId), blob=f.getBlob(), mime=String(blob.getContentType()||'image/jpeg').toLowerCase();
+    if(mime!=='image/jpeg'&&mime!=='image/png'&&mime!=='image/webp')return '';
+    var bytes=blob.getBytes(); if(bytes.length>900000)return '';
     return 'data:'+mime+';base64,'+Utilities.base64Encode(bytes);
   }catch(e){return '';}
 }
@@ -721,11 +706,11 @@ function examBegin_(token,sbd){
     if(st.status==='DATHI'||st.status==='DANGTHI')return {ok:false,code:'STUDENT_LOCKED',message:st.status==='DANGTHI'?'Học viên đang có lượt thi chưa kết thúc. Liên hệ ADMIN.':'Học viên đã thi. Chỉ ADMIN mới được mở khóa.'};
     var headers=st.headers, cT=st.statusCol;
     if(cT<0){cT=headers.length;st.sh.getRange(1,cT+1).setValue('TRANG_THAI_THI');}
-    var examId=Utilities.getUuid(), now=new Date();
+    var examId=Utilities.getUuid(), now=new Date(), penaltyRuleState=examPenaltyReadState_();
     st.sh.getRange(st.row,cT+1).setValue('DANG THI');
     var cAt2=examCol_(headers,['CAPNHATLUC']);if(cAt2>=0)st.sh.getRange(st.row,cAt2+1).setValue(now);
     var resultSheet=examEnsureSheets_().results;resultSheet.appendRow([examId,st.sbd,st.hoTen,st.cccd,sess.taiKhoan,now,'','DANG THI - DANG CAP NHAT',JSON.stringify({photoFileId:st.photoFileId||''})]);
-    PropertiesService.getScriptProperties().setProperty('EXAM_ACTIVE_'+examId,JSON.stringify({sbd:st.sbd,hoTen:st.hoTen,teacher:sess.taiKhoan,startedAt:now.toISOString(),status:'RUNNING',photoFileId:st.photoFileId||''}));
+    PropertiesService.getScriptProperties().setProperty('EXAM_ACTIVE_'+examId,JSON.stringify({sbd:st.sbd,teacher:sess.taiKhoan,startedAt:now.toISOString(),status:'RUNNING',photoFileId:st.photoFileId||'',penaltyRuleState:penaltyRuleState}));
     examQueueAnnouncement_(examId,st.sbd,st.hoTen,'THI_BAT_DAU',examAnnouncementEventText_('THI_BAT_DAU',{sbd:st.sbd,hoTen:st.hoTen}),'START_'+examId);
     return {ok:true,examId:examId,student:{sbd:st.sbd,hoTen:st.hoTen,cccd:st.cccd},startedAt:now.toISOString()};
   }finally{lock.releaseLock();}
@@ -791,6 +776,9 @@ function examComplete_(token,examId,detail){
     if(resultRow>0){try{oldDetail=JSON.parse(sh.getRange(resultRow,9).getValue()||'{}');}catch(e){oldDetail={};}}
     var merged=examMergeDetail_(oldDetail,result);
     merged.result=String(result.result||merged.result||'HOAN_THANH');
+    var penaltyState=active.penaltyRuleState||examPenaltyReadState_();
+    var scoreResult=examCalculateOfficialScore_(merged.events||[],penaltyState,!!merged.directFail||String(merged.result).toUpperCase()==='LOAI_TRUC_TIEP');
+    merged.penaltyRuleState=penaltyState;merged.score=scoreResult.score;merged.penaltyCount=scoreResult.minus5Count;
     merged.completedAt=result.completedAt||end.toISOString();
     if(String(merged.result).toUpperCase()==='LOAI_TRUC_TIEP'){
       merged.directFail=true;
@@ -806,12 +794,15 @@ function examComplete_(token,examId,detail){
     st.sh.getRange(st.row,cT+1).setValue('DA THI');
     var cAt=examCol_(st.headers,['CAPNHATLUC']);if(cAt>=0)st.sh.getRange(st.row,cAt+1).setValue(end);
     var cBy=examCol_(st.headers,['CAPNHATBOI']);if(cBy>=0)st.sh.getRange(st.row,cBy+1).setValue(sess.taiKhoan);
-    active.status='COMPLETED';active.completedAt=end.toISOString();props.setProperty(key,JSON.stringify(active));
-    // Ket qua cuoi chi phat mot lan. Neu da phat truot tuc thoi khi diem xuong duoi 80 thi khong lap lai.
-    var passed=!merged.directFail && Number(merged.score||0)>=80;
-    var announceType=passed?'THI_DAT':'THI_TRUOT';
-    examQueueAnnouncement_(examId,st.sbd,st.hoTen,announceType,examAnnouncementEventText_(announceType,{sbd:st.sbd,hoTen:st.hoTen,score:merged.score}), 'RESULT_'+examId);
-    return {ok:true,status:'DA THI',eventsSaved:(merged.events||[]).length,directFail:!!merged.directFail};
+    // Tạo duy nhất một lệnh in cho mỗi lượt thi; thời gian chờ được tính bằng giờ máy chủ.
+    printQueueEnqueue_(examId,st.sbd,st.hoTen,end);
+    if(merged.directFail){
+      var failEv=(merged.events||[]).filter(function(ev){return ev&&ev.directFail;}).slice(-1)[0]||{};
+      var failAudio=examResolveViolationAudioPath_(failEv);
+      var failEventId=String(failEv.eventId||('DIRECT_'+examId));
+      examQueueAnnouncement_(examId,st.sbd,st.hoTen,'LOAI_TRUC_TIEP',examAnnouncementEventText_('LOAI_TRUC_TIEP',{sbd:st.sbd,hoTen:st.hoTen,message:failEv.message||failEv.faultText||failEv.type||'Lỗi loại trực tiếp'}),'FAULT_'+failEventId,failAudio);
+    }else if(!examAnnouncementHasEvent_('RESULT_'+examId)){var passed=Number(merged.score||0)>=80;var announceType=passed?'THI_DAT':'THI_TRUOT';examQueueAnnouncement_(examId,st.sbd,st.hoTen,announceType,examAnnouncementEventText_(announceType,{sbd:st.sbd,hoTen:st.hoTen,score:merged.score}),'RESULT_'+examId);}
+    active.status='COMPLETED';active.completedAt=end.toISOString();props.setProperty(key,JSON.stringify(active));return {ok:true,status:'DA THI',eventsSaved:(merged.events||[]).length,directFail:!!merged.directFail,printQueued:true,printAt:new Date(end.getTime()+20000).toISOString()};
   }finally{lock.releaseLock();}
 }
 function examProgress_(token,examId,detail){
@@ -825,7 +816,10 @@ function examProgress_(token,examId,detail){
     raw=props.getProperty(key);active=raw?JSON.parse(raw):null;if(!active||active.status!=='RUNNING')return {ok:false,message:'Lượt thi đã kết thúc.'};
     var sh=examEnsureSheets_().results,row=examFindResultRow_(sh,examId);if(row<0)return {ok:false,message:'Thiếu bản ghi lượt thi.'};
     var old={};try{old=JSON.parse(sh.getRange(row,9).getValue()||'{}');}catch(e){old={};}
-    var merged=examMergeDetail_(old,detail||{});var json=examSerializeDetail_(merged);
+    var merged=examMergeDetail_(old,detail||{}), penaltyState=active.penaltyRuleState||examPenaltyReadState_();
+    var scoreResult=examCalculateOfficialScore_(merged.events||[],penaltyState,!!merged.directFail);
+    merged.penaltyRuleState=penaltyState;merged.score=scoreResult.score;merged.penaltyCount=scoreResult.minus5Count;
+    var json=examSerializeDetail_(merged);
     sh.getRange(row,9).setValue(json);sh.getRange(row,8).setValue('DANG THI - DANG CAP NHAT');
     active.lastProgressAt=new Date().toISOString();props.setProperty(key,JSON.stringify(active));return {ok:true,eventsSaved:(merged.events||[]).length};
   }finally{lock.releaseLock();}
@@ -833,22 +827,124 @@ function examProgress_(token,examId,detail){
 function examResolveViolationAudioPath_(ev){
   ev=ev||{};
   var type=String(ev.type||''),course=String(ev.course||ev.bai||'').toLowerCase();
-  if(type==='B01_TAG_111_TIMEOUT')course='b01';
-  if(type==='B03_TIMEOUT_30S'||type==='B03_ROLLBACK')course='b03';
-  var result=String(ev.result||'').toUpperCase(),file=String(ev.audio||'').split('/').pop();
-  if(type==='OFFICIAL_WRONG_SEQUENCE')return ''; // MP3 sai quy trinh duoc phat tai may app, tranh phat trung tu may trung tam.
-  if(type==='B01_TAG_111_TIMEOUT')file='qua30s.mp3';
-  else if(type==='B03_TIMEOUT_30S')file='qua30s.mp3';
-  else if(type==='B03_ROLLBACK')file='tutdoc.mp3';
-  else if(type==='SPEED_RESULT' && Number(ev.speedKmh)<(Number(ev.effectiveMinSpeedKmh)||23.75))file='thieutoc.mp3';
-  else if(type==='POSITION_RULE_120S_TIMEOUT'||type==='TIMED_WARNING_ONLY'||(type==='COURSE_COMPLETED'&&result==='TIMEOUT'))file=file&&file!=='none'?file:'quatg1.mp3';
-  else if(type==='POSITION_COMPARE'){
-    if(file==='none'||!file)file=result==='QUA_VI_TRI'?'quavitri.mp3':(result==='CHUA_DEN'?'chuaden.mp3':'');
+  var result=String(ev.result||'').toUpperCase(),file='',raw=String(ev.audioPath||ev.faultAudio||ev.audio||'').trim();
+  // Ưu tiên đường dẫn MP3 đã gắn trực tiếp vào sự kiện.
+  if(raw&&raw.toLowerCase()!=='none'){
+    raw=raw.replace(/\\/g,'/').replace(/^\.\//,'');
+    if(raw.indexOf('audio/')===0)return raw;
+    if(raw.indexOf('/')>=0)return 'audio/'+raw;
+    file=raw;
   }
-  if(!file||file==='none')return '';
-  // Chỉ trả đường dẫn có thư viện tương ứng; không gán nhầm âm thanh của bài khác.
-  if(!/^b\d{2}$/.test(course))return '';
-  return 'audio/'+course+'/'+file;
+  if(type==='OFFICIAL_WRONG_SEQUENCE')return 'audio/THKC/saiquytrinh.mp3';
+  if(type==='B01_TAG_02_TIMEOUT'||type==='B01_TAG_111_TIMEOUT'){course='b01';file='qua30s.mp3';}
+  else if(type==='B03_TIMEOUT_30S'){course='b03';file='qua30s.mp3';}
+  else if(type==='B03_ROLLBACK'){course='b03';file='tutdoc.mp3';}
+  else if(type==='B08_NO_GHEP_XE'||type==='B12_NO_GHEP_XE')return 'audio/saiquytrinhbai.mp3';
+  else if(type==='SPEED_RESULT'&&Number(ev.speedKmh)<(Number(ev.effectiveMinSpeedKmh)||23.75)){course='b11';file='thieutoc.mp3';}
+  else if(type==='POSITION_COMPARE'){
+    if(!file)file=result==='QUA_VI_TRI'?'quavitri.mp3':(result==='CHUA_DEN'?'chuaden.mp3':'');
+  }
+  else if(type==='TIMED_WARNING_ONLY'||type==='POSITION_RULE_120S_TIMEOUT'||(type==='COURSE_COMPLETED'&&result==='TIMEOUT')){
+    if(!file)file='quatg1.mp3';
+  }
+  if(file){
+    if(/^audio\//i.test(file))return file;
+    if(file.indexOf('/')>=0)return 'audio/'+file;
+    if(/^THKC\//i.test(file))return 'audio/'+file;
+    if(/^b\d{2}$/i.test(course))return 'audio/'+course+'/'+file;
+  }
+  // Có lỗi nhưng không có MP3 riêng: phát file báo lỗi chung đã có trong thư viện audio chuẩn.
+  if(ev.directFail||ev.errorCategory==='TRU_DIEM'||(ev.isError&&Number(ev.penalty||ev.diemTru||0)===5))return 'audio/saiquytrinhbai.mp3';
+  return '';
+}
+
+/* =========================
+   QUAN LY CAC LOI TRU DIEM - CHI AP DUNG MODE THI
+   Mac dinh bat tat ca de giu nguyen cach cham diem hien tai.
+   ========================= */
+var EXAM_PENALTY_SHEET_ = 'CAU_HINH_TRU_DIEM_THI';
+var EXAM_PENALTY_DEFAULTS_ = [
+  ['POS_B02_QUA_VI_TRI','Bài 02 - Qua vị trí', '5', true],
+  ['POS_B02_CHUA_DEN','Bài 02 - Chưa đến vị trí', '5', true],
+  ['POS_B03_CHUA_DEN','Bài 03 - Chưa đến vị trí', '5', true],
+  ['POS_B10_QUA_VI_TRI','Bài 10 - Qua vị trí', '5', true],
+  ['POS_B10_CHUA_DEN','Bài 10 - Chưa đến vị trí', '5', true],
+  ['SPEED_B11_LOW','Bài 11 - Không đủ tốc độ', '5', true],
+  ['TIMEOUT_B04','Bài 04 - Quá thời gian/cảnh báo tính điểm', '5', true],
+  ['TIMEOUT_B06','Bài 06 - Quá thời gian/cảnh báo tính điểm', '5', true],
+  ['TIMEOUT_B08','Bài 08 - Quá thời gian 120 giây', '5', true],
+  ['TIMEOUT_B12','Bài 12 - Quá thời gian 120 giây', '5', true]
+];
+function examPenaltyEnsureSheet_(){
+  var ss=SpreadsheetApp.getActive(), sh=ss.getSheetByName(EXAM_PENALTY_SHEET_);
+  if(!sh){sh=ss.insertSheet(EXAM_PENALTY_SHEET_);sh.getRange(1,1,1,4).setValues([['MA_LOI','TEN_LOI','DIEM_TRU','DANG_BAT']]);}
+  var existing={};
+  if(sh.getLastRow()>=2){sh.getRange(2,1,sh.getLastRow()-1,1).getDisplayValues().forEach(function(r){existing[String(r[0]||'').trim()]=true;});}
+  var missing=EXAM_PENALTY_DEFAULTS_.filter(function(r){return !existing[r[0]];});
+  if(missing.length)sh.getRange(sh.getLastRow()+1,1,missing.length,4).setValues(missing);
+  return sh;
+}
+function examPenaltyReadState_(){
+  var sh=examPenaltyEnsureSheet_(), vals=sh.getDataRange().getValues(), out={};
+  for(var i=1;i<vals.length;i++){var k=String(vals[i][0]||'').trim();if(k)out[k]=String(vals[i][3]).toUpperCase()==='TRUE'||vals[i][3]===true;}
+  EXAM_PENALTY_DEFAULTS_.forEach(function(r){if(typeof out[r[0]]==='undefined')out[r[0]]=true;});
+  return out;
+}
+function examPenaltyRuleKey_(x){
+  var c=String(x.course||'').toLowerCase(),r=String(x.result||'').toUpperCase();
+  if(x.type==='POSITION_COMPARE'){
+    if(c==='b02'&&r==='QUA_VI_TRI')return 'POS_B02_QUA_VI_TRI';
+    if(c==='b02'&&r==='CHUA_DEN')return 'POS_B02_CHUA_DEN';
+    if(c==='b03'&&r==='CHUA_DEN')return 'POS_B03_CHUA_DEN';
+    if(c==='b10'&&r==='QUA_VI_TRI')return 'POS_B10_QUA_VI_TRI';
+    if(c==='b10'&&r==='CHUA_DEN')return 'POS_B10_CHUA_DEN';
+  }
+  if(x.type==='SPEED_RESULT'&&c==='b11')return 'SPEED_B11_LOW';
+  if(['TIMED_WARNING_ONLY','POSITION_RULE_120S_TIMEOUT','COURSE_COMPLETED'].indexOf(x.type)>=0){
+    if(c==='b04')return 'TIMEOUT_B04'; if(c==='b06')return 'TIMEOUT_B06';
+    if(c==='b08')return 'TIMEOUT_B08'; if(c==='b12')return 'TIMEOUT_B12';
+  }
+  return '';
+}
+function examGetPenaltyRulesForTeacher_(token){
+  if(!examSession_(token))return {ok:false,message:'Phiên đăng nhập không hợp lệ.'};
+  return {ok:true,rules:examPenaltyReadState_()};
+}
+function examCalculateOfficialScore_(events, penaltyState, directFail){
+  events=Array.isArray(events)?events:[]; penaltyState=penaltyState||{};
+  var minusTypes=['POSITION_COMPARE','TIMED_WARNING_ONLY','POSITION_RULE_120S_TIMEOUT','SPEED_RESULT','COURSE_COMPLETED'];
+  var directTypes=['B01_TAG_111_TIMEOUT','B03_TIMEOUT_30S','B03_ROLLBACK','B08_NO_GHEP_XE','B12_NO_GHEP_XE','OFFICIAL_WRONG_SEQUENCE'];
+  var minusSeen={},directSeen={},minusCount=0,directCount=0;
+  events.forEach(function(x){if(!x)return;var c=String(x.course||'').toLowerCase(),r=String(x.result||'').toUpperCase(),valid=false;
+    if(x.type==='POSITION_COMPARE')valid=(['b02','b10'].indexOf(c)>=0&&['QUA_VI_TRI','CHUA_DEN'].indexOf(r)>=0)||(c==='b03'&&r==='CHUA_DEN');
+    else if(x.type==='SPEED_RESULT')valid=c==='b11'&&Number(x.speedKmh)<(Number(x.effectiveMinSpeedKmh)||23.75);
+    else if(x.type==='TIMED_WARNING_ONLY')valid=['b04','b06','b08','b12'].indexOf(c)>=0&&Number(x.limitMs||0)>=120000;
+    else if(x.type==='POSITION_RULE_120S_TIMEOUT')valid=['b08','b12'].indexOf(c)>=0;
+    else if(x.type==='COURSE_COMPLETED')valid=['b08','b12'].indexOf(c)>=0&&r==='TIMEOUT';
+    if(minusTypes.indexOf(x.type)>=0&&valid){var ruleKey=examPenaltyRuleKey_(x),enabled=!!ruleKey&&penaltyState[ruleKey]===true;
+      x.scorePenaltyApplied=enabled; x.penalty=enabled?5:0; x.diemTru=enabled?5:0;
+      var cat=x.type==='POSITION_COMPARE'?'POSITION_'+r:(['TIMED_WARNING_ONLY','POSITION_RULE_120S_TIMEOUT','COURSE_COMPLETED'].indexOf(x.type)>=0?'TIMEOUT':x.type);
+      var mk=c+'|'+cat;if(enabled&&!minusSeen[mk]){minusSeen[mk]=true;minusCount++;}
+    }
+    if(x.directFail||directTypes.indexOf(x.type)>=0){var dk=String(x.type||'')+'|'+c+'|'+String(x.tag||x.checkTag||'')+'|'+String(x.afterMs||'');if(!directSeen[dk]){directSeen[dk]=true;directCount++;}}
+  });
+  var failed=!!directFail||events.some(function(x){return x&&x.directFail;});
+  return {score:failed?0:Math.max(0,100-5*minusCount-25*directCount),minus5Count:minusCount,directFail:failed,penaltyRuleState:penaltyState};
+}
+
+function adminGetPenaltyRulesForResults(token){
+  var v=adminValidateForResults(token);if(!v||!v.ok)return v||{ok:false,message:'Chỉ ADMIN được truy cập.'};
+  var sh=examPenaltyEnsureSheet_(), vals=sh.getDataRange().getDisplayValues();
+  return {ok:true,rules:vals.slice(1).filter(function(r){return r[0];}).map(function(r){return {key:r[0],name:r[1],points:Number(r[2]||5),enabled:String(r[3]).toUpperCase()==='TRUE'||String(r[3]).toUpperCase()==='ĐÚNG'};})};
+}
+function adminSavePenaltyRulesForResults(token, rules){
+  var v=adminValidateForResults(token);if(!v||!v.ok)return v||{ok:false,message:'Chỉ ADMIN được truy cập.'};
+  if(!Array.isArray(rules))return {ok:false,message:'Dữ liệu cấu hình không hợp lệ.'};
+  var sh=examPenaltyEnsureSheet_(), vals=sh.getDataRange().getValues(), allowed={};
+  EXAM_PENALTY_DEFAULTS_.forEach(function(r){allowed[r[0]]=true;});
+  var incoming={};rules.forEach(function(r){var k=String(r&&r.key||'');if(allowed[k])incoming[k]=!!r.enabled;});
+  for(var i=1;i<vals.length;i++){var key=String(vals[i][0]||'');if(Object.prototype.hasOwnProperty.call(incoming,key))sh.getRange(i+1,4).setValue(incoming[key]);}
+  return {ok:true,message:'Đã lưu cấu hình lỗi trừ điểm cho Mode Thi.',rules:adminGetPenaltyRulesForResults(token).rules};
 }
 
 function examLogEvent_(token,examId,event){
@@ -865,81 +961,19 @@ function examLogEvent_(token,examId,event){
     var ev=event&&typeof event==='object'?event:{};if(!ev.eventId)ev.eventId=Utilities.getUuid();
     var merged=examMergeDetail_(old,{events:[ev],lastUpdate:new Date().toISOString()});
     if(ev.directFail){merged.directFail=true;merged.directFailReason=merged.directFailReason||ev.message||ev.faultText||ev.type||'Lỗi loại trực tiếp';merged.directFailCourse=merged.directFailCourse||ev.course||'';merged.score=0;}
-    var events=merged.events||[];
-    var directTypes=['B01_TAG_111_TIMEOUT','B03_TIMEOUT_30S','B03_ROLLBACK','B08_NO_GHEP_XE','B12_NO_GHEP_XE','OFFICIAL_WRONG_SEQUENCE'];
-    var minusTypes=['POSITION_COMPARE','TIMED_WARNING_ONLY','POSITION_RULE_120S_TIMEOUT','SPEED_RESULT','COURSE_COMPLETED'];
-    function isMinus5_(x){var c=String(x.course||'').toLowerCase(),r=String(x.result||'').toUpperCase();
-      if(x.type==='POSITION_COMPARE')return (['b02','b10'].indexOf(c)>=0&&['QUA_VI_TRI','CHUA_DEN'].indexOf(r)>=0)||(c==='b03'&&r==='CHUA_DEN');
-      if(x.type==='SPEED_RESULT')return c==='b11'&&Number(x.speedKmh)<(Number(x.effectiveMinSpeedKmh)||23.75);
-      if(x.type==='TIMED_WARNING_ONLY')return ['b04','b06','b08','b12'].indexOf(c)>=0&&Number(x.limitMs||0)>=120000;
-      if(x.type==='POSITION_RULE_120S_TIMEOUT')return ['b08','b12'].indexOf(c)>=0;
-      if(x.type==='COURSE_COMPLETED')return ['b08','b12'].indexOf(c)>=0&&r==='TIMEOUT';return false;}
-    var minusSeen={},minusCount=0,directSeen={},directCount=0;
-    events.forEach(function(x){if(!x)return;var c=String(x.course||'').toLowerCase();if(minusTypes.indexOf(x.type)>=0&&isMinus5_(x)){var cat=x.type==='POSITION_COMPARE'?'POSITION_'+String(x.result||''):(['TIMED_WARNING_ONLY','POSITION_RULE_120S_TIMEOUT','COURSE_COMPLETED'].indexOf(x.type)>=0?'TIMEOUT':x.type);var k=c+'|'+cat;if(!minusSeen[k]){minusSeen[k]=true;minusCount++;}}
-      if(x.directFail||directTypes.indexOf(x.type)>=0){var dk=String(x.type||'')+'|'+c+'|'+String(x.tag||x.checkTag||'')+'|'+String(x.afterMs||'');if(!directSeen[dk]){directSeen[dk]=true;directCount++;}}});
-    var score=merged.directFail?0:Math.max(0,100-5*minusCount-25*directCount);merged.score=score;
+    var events=merged.events||[], penaltyState=active.penaltyRuleState||examPenaltyReadState_();
+    var scoreResult=examCalculateOfficialScore_(events,penaltyState,!!merged.directFail);
+    merged.penaltyRuleState=penaltyState;merged.score=scoreResult.score;merged.penaltyCount=scoreResult.minus5Count;var score=scoreResult.score;
     sh.getRange(row,9).setValue(examSerializeDetail_(merged));
     active.lastEventAt=new Date().toISOString();props.setProperty(key,JSON.stringify(active));
     var sbd=String(active.sbd||''),name=String(active.hoTen||'');
     var violationAudioPath=examResolveViolationAudioPath_(ev);
-    if(ev.directFail){if(type!=='OFFICIAL_WRONG_SEQUENCE')examQueueAnnouncement_(examId,sbd,name,'LOAI_TRUC_TIEP',examAnnouncementEventText_('LOAI_TRUC_TIEP',{sbd:sbd,hoTen:name,message:ev.message||ev.faultText||ev.type||'Lỗi loại trực tiếp'}),'FAULT_'+String(ev.eventId),violationAudioPath);}
-    else if(ev.errorCategory==='TRU_DIEM'||(ev.isError&&Number(ev.penalty||ev.diemTru||0)===5)){
+    if(!ev.directFail&&(ev.errorCategory==='TRU_DIEM'||(ev.isError&&Number(ev.penalty||ev.diemTru||0)===5))){
       examQueueAnnouncement_(examId,sbd,name,'LOI_TRU_5',examAnnouncementEventText_('LOI_TRU_5',{sbd:sbd,course:ev.course||ev.bai||'',message:ev.message||ev.faultText||ev.errorText||ev.type||'Lỗi vi phạm',score:score}),'FAULT_'+String(ev.eventId),violationAudioPath);
-    }
-    if((merged.directFail||score<80)&&!examAnnouncementHasEvent_('RESULT_'+examId)){
-      examQueueAnnouncement_(examId,sbd,name,'THI_TRUOT',examAnnouncementEventText_('THI_TRUOT',{sbd:sbd,hoTen:name,score:score}),'RESULT_'+examId);
     }
     return {ok:true,eventSaved:true,eventsSaved:events.length,score:score,announcementQueued:true};
   }finally{lock.releaseLock();}
 }
-
-/* ===== V3.1: HỆ THỐNG PHÁT THANH SA HÌNH TẬP TRUNG ===== */
-function examAnnouncementSheet_(){
-  var ss=SpreadsheetApp.getActive();
-  var sh=ss.getSheetByName('PHAT_THANH_SA_HINH');
-  if(!sh){sh=ss.insertSheet('PHAT_THANH_SA_HINH');sh.appendRow(['THOI_GIAN','MA_LUOT_THI','SBD','HO_TEN','LOAI_SU_KIEN','NOI_DUNG','EVENT_ID','AUDIO_PATH']);sh.setFrozenRows(1);}
-  else if(sh.getLastColumn()<8){sh.getRange(1,8).setValue('AUDIO_PATH');}
-  return sh;
-}
-function examAnnouncementHasEvent_(eventId){
-  var sh=examAnnouncementSheet_(),last=sh.getLastRow();if(last<2)return false;
-  var ids=sh.getRange(2,7,last-1,1).getDisplayValues();
-  for(var i=0;i<ids.length;i++)if(String(ids[i][0])===String(eventId))return true;
-  return false;
-}
-function examQueueAnnouncement_(examId,sbd,hoTen,type,message,eventId,audioPath){
-  if(eventId&&examAnnouncementHasEvent_(eventId))return -1;
-  var sh=examAnnouncementSheet_();
-  var row=sh.getLastRow()+1;
-  sh.getRange(row,1,1,8).setValues([[new Date(),String(examId||''),String(sbd||''),String(hoTen||''),String(type||''),String(message||''),String(eventId||Utilities.getUuid()),String(audioPath||'')]]);
-  sh.getRange(row,3).setNumberFormat('@').setValue(String(sbd||''));
-  return row-1;
-}
-function examAnnouncementPoll_(token,afterId,initialize){
-  var sess=examSession_(token);
-  if(!sess||String(sess.quyen||'').toUpperCase()!=='ADMIN')return {ok:false,message:'Chỉ ADMIN mới được điều khiển hệ thống phát thanh.'};
-  var sh=examAnnouncementSheet_(),lastId=Math.max(0,sh.getLastRow()-1);
-  if(initialize)return {ok:true,cursor:lastId,events:[]};
-  var cursor=Math.max(0,Number(afterId||0));
-  if(lastId<=cursor)return {ok:true,cursor:lastId,events:[]};
-  var start=cursor+1,count=Math.min(50,lastId-start+1);
-  var rows=sh.getRange(start+1,1,count,8).getDisplayValues();
-  var events=rows.map(function(r,i){return {id:start+i,time:r[0],examId:r[1],sbd:r[2],hoTen:r[3],type:r[4],message:r[5],eventId:r[6],audioPath:r[7]||''};});
-  return {ok:true,cursor:start+count-1,events:events};
-}
-function examAnnouncementEventText_(type,detail){
-  var t=String(type||''),d=detail||{};
-  var sbd=String(d.sbd||'').trim(),name=String(d.hoTen||'').trim();
-  if(t==='THI_BAT_DAU')return 'Mời thí sinh số báo danh '+sbd+' bắt đầu thi Sa Hình.';
-  if(t==='THI_DAT')return 'Thí sinh số báo danh '+sbd+' thi đạt. Xin chúc mừng!';
-  if(t==='THI_TRUOT')return 'Thí sinh số báo danh '+sbd+' thi không đạt.';
-  if(t==='KHONG_GHEP_XE')return 'Thí sinh số báo danh '+sbd+' không hoàn thành nội dung ghép xe.';
-  var msg=String(d.message||'').trim();
-  if(t==='LOI_TRU_5')return 'Thí sinh số báo danh '+sbd+', lỗi '+String(d.course||'')+'. '+msg+'. Trừ 5 điểm. Điểm còn lại '+String(d.score==null?'':d.score)+'.';
-  if(t==='LOAI_TRUC_TIEP')return 'Thí sinh số báo danh '+sbd+' mắc lỗi loại trực tiếp. '+(msg?'Lý do: '+msg+'.':'');
-  return 'Thí sinh số báo danh '+sbd+' bị lỗi trong quá trình thi. '+(msg?'Lý do: '+msg+'.':'');
-}
-
 function examAdminReset_(token,sbd){
   var sess=examSession_(token);if(!sess||String(sess.quyen||'').toUpperCase()!=='ADMIN')return {ok:false,message:'Chỉ ADMIN mới được mở khóa học viên.'};
   var lock=LockService.getScriptLock();lock.waitLock(10000);try{
@@ -1017,33 +1051,25 @@ function adminGetResultPhotoForResults(token, examId){
   return {ok:false,message:'Không tìm thấy lượt thi.'};
 }
 
-function examFormatVietnamDateTime_(value){
-  if(value===null||value===undefined||value==='')return '';
-  var d=value instanceof Date?value:new Date(value);
-  if(!d||isNaN(d.getTime()))return String(value);
-  // Hiển thị thống nhất theo giờ Việt Nam, không phụ thuộc múi giờ trình duyệt/máy chủ.
-  return Utilities.formatDate(d,'Asia/Ho_Chi_Minh','dd/MM/yyyy HH:mm:ss');
-}
 function examAdminListResults_(token, query){
   var sess=examSession_(token);
   if(!sess || String(sess.quyen||'').toUpperCase()!=='ADMIN') return {ok:false,message:'Chỉ ADMIN mới được xem kết quả thi.'};
   var sh=examEnsureSheets_().results;
   var last=sh.getLastRow();
   if(last<2) return {ok:true,results:[]};
-  // Dùng display values cho SBD/CCCD để giữ số 0 đầu; dùng Date gốc cho BAT_DAU/KET_THUC.
-  var range=sh.getRange(2,1,last-1,9), values=range.getDisplayValues(), raw=range.getValues();
+  var values=sh.getRange(2,1,last-1,9).getDisplayValues();
   var q=String(query||'').trim().toUpperCase();
-  var out=values.map(function(r,i){
+  var out=values.map(function(r){
     var detail={}; try{detail=JSON.parse(r[8]||'{}');}catch(e){}
     var events=Array.isArray(detail.events)?detail.events:[];
     var score=(typeof detail.score==='number')?detail.score:(detail.directFail?0:null);
     var errors=events.filter(function(ev){return ev && (ev.isError || ev.errorCategory || ev.penalty || ev.directFail || ev.loaiTrucTiep || /ERROR|FAULT|LOI|WRONG|NO_GHEP|TIMEOUT|QUA_VI_TRI|CHUA_DEN|DIRECT.?FAIL|LOAI.?TRUC.?TIEP/i.test(String(ev.type||ev.event||ev.code||'')));}).map(function(ev){
-      return {time:ev.time||ev.at||ev.timestamp||'',course:ev.course||'',type:ev.type||ev.event||ev.code||'',message:ev.message||ev.faultText||ev.errorText||ev.reason||'',penalty:Number(ev.penalty||0),directFail:!!ev.directFail};
+      return {time:ev.time||ev.at||ev.timestamp||'',course:ev.course||'',type:ev.type||ev.event||ev.code||'',message:ev.message||ev.faultText||ev.errorText||ev.reason||'',penalty:Number(ev.penalty||0),scorePenaltyApplied:ev.scorePenaltyApplied,directFail:!!ev.directFail};
     });
-    return {examId:r[0],sbd:r[1],hoTen:r[2],cccd:r[3],giaoVien:r[4],batDau:examFormatVietnamDateTime_(raw[i][5]||r[5]),ketThuc:examFormatVietnamDateTime_(raw[i][6]||r[6]),ketQua:r[7],score:score,events:events,errors:errors,detail:detail};
+    return {examId:r[0],sbd:r[1],hoTen:r[2],cccd:r[3],giaoVien:r[4],batDau:r[5],ketThuc:r[6],ketQua:r[7],score:score,events:events,errors:errors,detail:detail};
   }).filter(function(x){return !q || [x.examId,x.sbd,x.hoTen,x.giaoVien,x.ketQua].join(' ').toUpperCase().indexOf(q)>=0;});
   out.reverse();
-  return {ok:true,results:out.slice(0,1000),serverTime:examFormatVietnamDateTime_(new Date())};
+  return {ok:true,results:out.slice(0,1000)};
 }
 
 function examAdminList_(token){
@@ -1067,13 +1093,8 @@ function doPost(e) {
       result=logout(String(body.token||''));
     }else if(action==='lookupstudent'){
       result=examLookupStudent_(String(body.token||''),String(body.sbd||''));
-    }else if(action==='getstudentphoto'){
-      var photoSess=examSession_(String(body.token||''));
-      if(!photoSess) result={ok:false,message:'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.'};
-      else {
-        var photoStudent=examFindStudent_(String(body.sbd||''));
-        result=(!photoStudent||photoStudent.error)?{ok:false,message:'Không tìm thấy hồ sơ ảnh học viên.'}:{ok:true,photoData:examPhotoDataUri_(photoStudent.photoFileId||'')};
-      }
+    }else if(action==='getexampenaltyrules'){
+      result=examGetPenaltyRulesForTeacher_(String(body.token||''));
     }else if(action==='beginexam'){
       result=examBegin_(String(body.token||''),String(body.sbd||''));
     }else if(action==='completeexam'){
@@ -1082,8 +1103,6 @@ function doPost(e) {
       result=examProgress_(String(body.token||''),String(body.examId||''),body.detail||{});
     }else if(action==='logexamevent'){
       result=examLogEvent_(String(body.token||''),String(body.examId||''),body.event||{});
-    }else if(action==='announcementpoll'){
-      result=examAnnouncementPoll_(String(body.token||''),body.afterId,!!body.initialize);
     }else if(action==='adminresetstudent'){
       result=examAdminReset_(String(body.token||''),String(body.sbd||''));
     }else if(action==='adminliststudents'){
@@ -1101,6 +1120,66 @@ function doPost(e) {
 
 
 
+
+/* ===== SERVER IN V2.30: hang doi in tu dong, chi ADMIN ===== */
+var PRINT_QUEUE_SHEET_ = 'HANG_DOI_IN_SA_HINH';
+var PRINT_HOST_PROP_ = 'SA_HINH_PRINT_HOST_ID';
+var PRINT_HOST_LEASE_PROP_ = 'SA_HINH_PRINT_HOST_HEARTBEAT';
+function printQueueSheet_(){
+  var ss=SpreadsheetApp.getActive(), sh=ss.getSheetByName(PRINT_QUEUE_SHEET_);
+  if(!sh){sh=ss.insertSheet(PRINT_QUEUE_SHEET_);sh.appendRow(['JOB_ID','MA_LUOT_THI','SBD','HO_TEN','TAO_LUC','IN_SAU_LUC','TRANG_THAI','MAY_IN','BAT_DAU_IN','DA_IN_LUC','LOI']);sh.setFrozenRows(1);}
+  return sh;
+}
+function printQueueEnqueue_(examId,sbd,hoTen,createdAt){
+  var sh=printQueueSheet_(), last=sh.getLastRow(), id='PRINT_'+String(examId);
+  if(last>1){var ids=sh.getRange(2,1,last-1,1).getDisplayValues();for(var i=0;i<ids.length;i++)if(String(ids[i][0])===id)return {ok:true,duplicate:true};}
+  var created=new Date(createdAt||new Date());
+  sh.appendRow([id,String(examId),String(sbd||''),String(hoTen||''),created,new Date(created.getTime()+20000),'PENDING','','','','']);
+  return {ok:true,jobId:id};
+}
+function adminSetPrintHostForResults(token,machineId,enabled){
+  var v=adminValidateForResults(token);if(!v||!v.ok)return v||{ok:false,message:'Không có quyền ADMIN.'};
+  machineId=String(machineId||'').trim();if(!machineId)return {ok:false,message:'Thiếu mã máy SERVER IN.'};
+  var props=PropertiesService.getScriptProperties(),current=props.getProperty(PRINT_HOST_PROP_);
+  if(enabled){if(current&&current!==machineId)return {ok:false,message:'Đã có máy SERVER IN khác được đăng ký. Hãy tắt SERVER IN trên máy cũ trước.'};props.setProperty(PRINT_HOST_PROP_,machineId);props.setProperty(PRINT_HOST_LEASE_PROP_,new Date().toISOString());return {ok:true,enabled:true,message:'Máy này đã được đăng ký SERVER IN.'};}
+  if(current===machineId){props.deleteProperty(PRINT_HOST_PROP_);props.deleteProperty(PRINT_HOST_LEASE_PROP_);return {ok:true,enabled:false,message:'Đã tắt SERVER IN.'};}
+  return {ok:true,enabled:false,message:'Máy này không phải SERVER IN đang đăng ký.'};
+}
+function adminPrintHostHeartbeatForResults(token,machineId){
+  var v=adminValidateForResults(token);if(!v||!v.ok)return v||{ok:false,message:'Không có quyền ADMIN.'};
+  var props=PropertiesService.getScriptProperties();if(props.getProperty(PRINT_HOST_PROP_)!==String(machineId||''))return {ok:false,message:'Máy này không còn được đăng ký SERVER IN.'};
+  props.setProperty(PRINT_HOST_LEASE_PROP_,new Date().toISOString());return {ok:true,serverTime:new Date().toISOString()};
+}
+function adminGetPrintJobsForResults(token,machineId){
+  var v=adminValidateForResults(token);if(!v||!v.ok)return v||{ok:false,message:'Không có quyền ADMIN.'};
+  var props=PropertiesService.getScriptProperties();if(props.getProperty(PRINT_HOST_PROP_)!==String(machineId||''))return {ok:false,message:'Máy này không phải SERVER IN.'};
+  var sh=printQueueSheet_(),last=sh.getLastRow();if(last<2)return {ok:true,jobs:[]};
+  var rows=sh.getRange(2,1,last-1,11).getValues(),now=new Date();
+  var jobs=[];for(var i=0;i<rows.length;i++){var r=rows[i];if(String(r[6])==='PENDING'&&r[5] instanceof Date&&r[5].getTime()<=now.getTime())jobs.push({jobId:String(r[0]),examId:String(r[1]),sbd:String(r[2]),hoTen:String(r[3])});if(jobs.length>=5)break;}
+  return {ok:true,jobs:jobs};
+}
+function adminGetResultForPrintForResults(token,examId){
+  var v=adminValidateForResults(token);if(!v||!v.ok)return v||{ok:false,message:'Không có quyền ADMIN.'};
+  examId=String(examId||'');if(!examId)return {ok:false,message:'Thiếu mã lượt thi.'};
+  var list=examAdminListResults_(String(token||''),'');if(!list||!list.ok)return list;
+  for(var i=0;i<list.results.length;i++)if(String(list.results[i].examId)===examId)return {ok:true,result:list.results[i]};
+  return {ok:false,message:'Không tìm thấy kết quả của lượt thi '+examId};
+}
+function adminClaimPrintJobForResults(token,machineId,jobId){
+  var v=adminValidateForResults(token);if(!v||!v.ok)return v||{ok:false,message:'Không có quyền ADMIN.'};
+  var props=PropertiesService.getScriptProperties();if(props.getProperty(PRINT_HOST_PROP_)!==String(machineId||''))return {ok:false,message:'Máy này không phải SERVER IN.'};
+  var sh=printQueueSheet_(),last=sh.getLastRow();if(last<2)return {ok:false,message:'Không tìm thấy lệnh in.'};
+  var ids=sh.getRange(2,1,last-1,1).getDisplayValues();for(var i=0;i<ids.length;i++)if(String(ids[i][0])===String(jobId)){var row=i+2,st=String(sh.getRange(row,7).getValue());if(st!=='PENDING')return {ok:false,message:'Lệnh in đã được nhận hoặc xử lý.'};var due=sh.getRange(row,6).getValue();if(!(due instanceof Date)||due>new Date())return {ok:false,message:'Chưa đến thời điểm in.'};sh.getRange(row,7,1,3).setValues([['PRINTING',String(machineId),new Date()]]);return {ok:true};}
+  return {ok:false,message:'Không tìm thấy lệnh in.'};
+}
+function adminUpdatePrintJobForResults(token,machineId,jobId,status,errorText){
+  var v=adminValidateForResults(token);if(!v||!v.ok)return v||{ok:false,message:'Không có quyền ADMIN.'};
+  var props=PropertiesService.getScriptProperties();if(props.getProperty(PRINT_HOST_PROP_)!==String(machineId||''))return {ok:false,message:'Máy này không phải SERVER IN.'};
+  status=String(status||'');if(['PRINTED','ERROR'].indexOf(status)<0)return {ok:false,message:'Trạng thái cập nhật không hợp lệ.'};
+  var sh=printQueueSheet_(),last=sh.getLastRow();if(last<2)return {ok:false,message:'Không tìm thấy lệnh in.'};var ids=sh.getRange(2,1,last-1,1).getDisplayValues();
+  for(var i=0;i<ids.length;i++)if(String(ids[i][0])===String(jobId)){var row=i+2,old=String(sh.getRange(row,7).getValue());if(old==='PRINTED')return {ok:true,duplicate:true};if(old!=='PRINTING'&&status==='PRINTED')return {ok:false,message:'Lệnh in chưa được nhận.'};sh.getRange(row,7).setValue(status);if(status==='PRINTED')sh.getRange(row,10).setValue(new Date());sh.getRange(row,11).setValue(String(errorText||'').slice(0,500));return {ok:true};}
+  return {ok:false,message:'Không tìm thấy lệnh in.'};
+}
 
 /* ===== V2.1.14: API quản trị kết quả dùng trong cùng dự án Apps Script ===== */
 function adminLoginForResults(username, password) {
@@ -1128,12 +1207,25 @@ function adminListResultsForResults(token, query) {
   if (!v.ok) return v;
   return examAdminListResults_(String(token || ''), String(query || ''));
 }
-function adminPollAnnouncementsForResults(token, afterId, initialize) {
-  var v = adminValidateForResults(token);
-  if (!v || !v.ok) return v || {ok:false,message:'Phiên ADMIN không hợp lệ.'};
-  return examAnnouncementPoll_(String(token || ''), afterId, !!initialize);
-}
 
+/** ADMIN: danh sach hoc vien tu DANH_SACH_HOC_VIEN de hien thi ca hoc vien chua bat dau thi. */
+function adminListStudentsForResults(token, query) {
+  var v = adminValidateForResults(token);
+  if (!v.ok) return v;
+  var sh = examEnsureSheets_().roster;
+  if (sh.getLastRow() < 2) return {ok:true,students:[]};
+  var h = examHeaders_(sh);
+  var cS = examCol_(h,['SBD','So bao danh','MAHOCVIEN']);
+  var cN = examCol_(h,['HO_TEN','Ho va Ten','Ho ten','Ten hoc vien','Ten']);
+  var cC = examCol_(h,['CCCD','So CCCD','So can cuoc','CMND']);
+  var cT = examCol_(h,['TRANG_THAI_THI']);
+  if (cS < 0) return {ok:false,message:'Sheet DANH_SACH_HOC_VIEN thieu cot SBD.'};
+  var values = sh.getRange(2,1,sh.getLastRow()-1,sh.getLastColumn()).getDisplayValues();
+  var q = String(query||'').trim().toLowerCase();
+  var students = values.map(function(row){return {sbd:String(row[cS]||'').trim(),hoTen:cN>=0?String(row[cN]||'').trim():'',cccd:cC>=0?String(row[cC]||'').trim():'',trangThaiThi:cT>=0?String(row[cT]||'').trim():''};})
+    .filter(function(x){return x.sbd && (!q || (x.sbd+' '+x.hoTen+' '+x.cccd).toLowerCase().indexOf(q)>=0);});
+  return {ok:true,students:students};
+}
 function adminLogoutForResults(token) {
   return logout(String(token || ''));
 }
@@ -1294,4 +1386,65 @@ function importXmlStudentsBatch(token,students){
     return {ok:true,added:added,updated:updated,photos:photoCount,errors:errors,
       total:students.length,message:'Đã xử lý '+students.length+' học viên: thêm '+added+', cập nhật '+updated+'.'};
   }finally{lock.releaseLock();}
+}
+
+function examAnnouncementSheet_(){
+  var ss=SpreadsheetApp.getActive();
+  var sh=ss.getSheetByName('PHAT_THANH_SA_HINH');
+  var headers=['THOI_GIAN','MA_LUOT_THI','SBD','HO_TEN','LOAI_SU_KIEN','NOI_DUNG','EVENT_ID','AUDIO_PATH'];
+  if(!sh){sh=ss.insertSheet('PHAT_THANH_SA_HINH');sh.appendRow(headers);sh.setFrozenRows(1);}
+  else if(sh.getMaxColumns()<8){sh.insertColumnsAfter(sh.getMaxColumns(),8-sh.getMaxColumns());}
+  if(String(sh.getRange(1,8).getValue()||'')!=='AUDIO_PATH')sh.getRange(1,8).setValue('AUDIO_PATH');
+  return sh;
+}
+
+function examQueueAnnouncement_(examId,sbd,hoTen,type,message,eventId,audioPath){
+  var sh=examAnnouncementSheet_();
+  var row=sh.getLastRow()+1;
+  sh.getRange(row,1,1,8).setValues([[new Date(),String(examId||''),String(sbd||''),String(hoTen||''),String(type||''),String(message||''),String(eventId||Utilities.getUuid()),String(audioPath||'')]]);
+  // Keep SBD as text so leading zeroes are never lost.
+  sh.getRange(row,3).setNumberFormat('@').setValue(String(sbd||''));
+  return row-1;
+}
+
+function examAnnouncementPoll_(token,afterId,initialize){
+  var sess=examSession_(token);
+  if(!sess||String(sess.quyen||'').toUpperCase()!=='ADMIN')return {ok:false,message:'Chỉ ADMIN mới được điều khiển hệ thống phát thanh.'};
+  var sh=examAnnouncementSheet_(),lastId=Math.max(0,sh.getLastRow()-1);
+  if(initialize)return {ok:true,cursor:lastId,events:[]};
+  var cursor=Math.max(0,Number(afterId||0));
+  if(lastId<=cursor)return {ok:true,cursor:lastId,events:[]};
+  var start=cursor+1,count=Math.min(50,lastId-start+1);
+  var rows=sh.getRange(start+1,1,count,8).getDisplayValues();
+  var events=rows.map(function(r,i){return {id:start+i,time:r[0],examId:r[1],sbd:r[2],hoTen:r[3],type:r[4],message:r[5],eventId:r[6],audioPath:r[7]};});
+  return {ok:true,cursor:start+count-1,events:events};
+}
+
+function examAnnouncementEventText_(type,detail){
+  var t=String(type||''),d=detail||{};
+  var sbd=String(d.sbd||'').trim(),name=String(d.hoTen||'').trim();
+  if(t==='THI_BAT_DAU')return 'Mời thí sinh số báo danh '+sbd+' bắt đầu thi Sa Hình.';
+  if(t==='THI_DAT')return 'Thí sinh số báo danh '+sbd+' thi đạt. Xin chúc mừng!';
+  if(t==='THI_TRUOT')return 'Thí sinh số báo danh '+sbd+' thi không đạt.';
+  if(t==='LOI_TRU_5')return 'Thí sinh số báo danh '+sbd+', '+String(d.course||'')+'. Lỗi vi phạm bị trừ 5 điểm.';
+  if(t==='KHONG_GHEP_XE')return 'Thí sinh số báo danh '+sbd+' không hoàn thành nội dung ghép xe.';
+  var msg=String(d.message||'').trim();
+  return 'Thí sinh số báo danh '+sbd+' bị loại trực tiếp. '+(msg?'Lý do: '+msg+'.':'');
+}
+
+function adminPollAnnouncementsForResults(token, afterId, initialize) {
+  var v = adminValidateForResults(token);
+  if (!v || !v.ok) return v || {ok:false,message:'Phiên ADMIN không hợp lệ.'};
+  return examAnnouncementPoll_(String(token || ''), afterId, !!initialize);
+}
+
+function adminGetStudentPrintInfoForResults(token, sbd){
+  var v=adminValidateForResults(token);
+  if(!v || !v.ok) return v || {ok:false,message:'Không có quyền ADMIN.'};
+  sbd=String(sbd||'').trim();
+  if(!sbd) return {ok:false,message:'Thiếu SBD.'};
+  var st=examFindStudent_(sbd);
+  if(st && st.error) return {ok:false,message:st.error};
+  if(!st) return {ok:false,message:'Không tìm thấy học viên trong DANH_SACH_HOC_VIEN theo SBD '+sbd+'.'};
+  return {ok:true,sbd:st.sbd,hoTen:st.hoTen,cccd:st.cccd,ngaySinh:st.ngaySinh,photoData:examPhotoDataUri_(st.photoFileId||'')};
 }

@@ -796,8 +796,12 @@ function examComplete_(token,examId,detail){
     var cBy=examCol_(st.headers,['CAPNHATBOI']);if(cBy>=0)st.sh.getRange(st.row,cBy+1).setValue(sess.taiKhoan);
     // Tạo duy nhất một lệnh in cho mỗi lượt thi; thời gian chờ được tính bằng giờ máy chủ.
     printQueueEnqueue_(examId,st.sbd,st.hoTen,end);
-    if(merged.directFail){var failEv=(merged.events||[]).filter(function(ev){return ev&&ev.directFail;}).slice(-1)[0]||{};var noGhep=/NO_GHEP_XE|GHEP_XE/i.test(String(failEv.type||'')+' '+String(failEv.message||failEv.faultText||''));var failType=noGhep?'KHONG_GHEP_XE':'THI_TRUOT';examQueueAnnouncement_(examId,st.sbd,st.hoTen,failType,examAnnouncementEventText_(failType,{sbd:st.sbd,hoTen:st.hoTen,message:failEv.message||failEv.faultText||''}),'RESULT_'+examId);}
-    else{var passed=Number(merged.score||0)>=80;var announceType=passed?'THI_DAT':'THI_TRUOT';examQueueAnnouncement_(examId,st.sbd,st.hoTen,announceType,examAnnouncementEventText_(announceType,{sbd:st.sbd,hoTen:st.hoTen,score:merged.score}),'RESULT_'+examId);}
+    if(merged.directFail){
+      var failEv=(merged.events||[]).filter(function(ev){return ev&&ev.directFail;}).slice(-1)[0]||{};
+      var failAudio=examResolveViolationAudioPath_(failEv);
+      var failEventId=String(failEv.eventId||('DIRECT_'+examId));
+      examQueueAnnouncement_(examId,st.sbd,st.hoTen,'LOAI_TRUC_TIEP',examAnnouncementEventText_('LOAI_TRUC_TIEP',{sbd:st.sbd,hoTen:st.hoTen,message:failEv.message||failEv.faultText||failEv.type||'Lỗi loại trực tiếp'}),'FAULT_'+failEventId,failAudio);
+    }else if(!examAnnouncementHasEvent_('RESULT_'+examId)){var passed=Number(merged.score||0)>=80;var announceType=passed?'THI_DAT':'THI_TRUOT';examQueueAnnouncement_(examId,st.sbd,st.hoTen,announceType,examAnnouncementEventText_(announceType,{sbd:st.sbd,hoTen:st.hoTen,score:merged.score}),'RESULT_'+examId);}
     active.status='COMPLETED';active.completedAt=end.toISOString();props.setProperty(key,JSON.stringify(active));return {ok:true,status:'DA THI',eventsSaved:(merged.events||[]).length,directFail:!!merged.directFail,printQueued:true,printAt:new Date(end.getTime()+20000).toISOString()};
   }finally{lock.releaseLock();}
 }
@@ -823,24 +827,36 @@ function examProgress_(token,examId,detail){
 function examResolveViolationAudioPath_(ev){
   ev=ev||{};
   var type=String(ev.type||''),course=String(ev.course||ev.bai||'').toLowerCase();
-  if(type==='B01_TAG_111_TIMEOUT')course='b01';
-  if(type==='B03_TIMEOUT_30S'||type==='B03_ROLLBACK')course='b03';
-  var result=String(ev.result||'').toUpperCase(),file=String(ev.audio||'').split('/').pop();
-  if(type==='OFFICIAL_WRONG_SEQUENCE')return ''; // MP3 sai quy trinh duoc phat tai may app, tranh phat trung tu may trung tam.
-  if(type==='B01_TAG_111_TIMEOUT')file='qua30s.mp3';
-  else if(type==='B03_TIMEOUT_30S')file='qua30s.mp3';
-  else if(type==='B03_ROLLBACK')file='tutdoc.mp3';
-  else if(type==='SPEED_RESULT' && Number(ev.speedKmh)<(Number(ev.effectiveMinSpeedKmh)||23.75))file='thieutoc.mp3';
-  else if(type==='POSITION_RULE_120S_TIMEOUT'||type==='TIMED_WARNING_ONLY'||(type==='COURSE_COMPLETED'&&result==='TIMEOUT'))file=file&&file!=='none'?file:'quatg1.mp3';
-  else if(type==='POSITION_COMPARE'){
-    if(file==='none'||!file)file=result==='QUA_VI_TRI'?'quavitri.mp3':(result==='CHUA_DEN'?'chuaden.mp3':'');
+  var result=String(ev.result||'').toUpperCase(),file='',raw=String(ev.audioPath||ev.faultAudio||ev.audio||'').trim();
+  // Ưu tiên đường dẫn MP3 đã gắn trực tiếp vào sự kiện.
+  if(raw&&raw.toLowerCase()!=='none'){
+    raw=raw.replace(/\\/g,'/').replace(/^\.\//,'');
+    if(raw.indexOf('audio/')===0)return raw;
+    if(raw.indexOf('/')>=0)return 'audio/'+raw;
+    file=raw;
   }
-  if(!file||file==='none')return '';
-  // Chỉ trả đường dẫn có thư viện tương ứng; không gán nhầm âm thanh của bài khác.
-  if(!/^b\d{2}$/.test(course))return '';
-  return 'audio/'+course+'/'+file;
+  if(type==='OFFICIAL_WRONG_SEQUENCE')return 'audio/THKC/saiquytrinh.mp3';
+  if(type==='B01_TAG_02_TIMEOUT'||type==='B01_TAG_111_TIMEOUT'){course='b01';file='qua30s.mp3';}
+  else if(type==='B03_TIMEOUT_30S'){course='b03';file='qua30s.mp3';}
+  else if(type==='B03_ROLLBACK'){course='b03';file='tutdoc.mp3';}
+  else if(type==='B08_NO_GHEP_XE'||type==='B12_NO_GHEP_XE')return 'audio/saiquytrinhbai.mp3';
+  else if(type==='SPEED_RESULT'&&Number(ev.speedKmh)<(Number(ev.effectiveMinSpeedKmh)||23.75)){course='b11';file='thieutoc.mp3';}
+  else if(type==='POSITION_COMPARE'){
+    if(!file)file=result==='QUA_VI_TRI'?'quavitri.mp3':(result==='CHUA_DEN'?'chuaden.mp3':'');
+  }
+  else if(type==='TIMED_WARNING_ONLY'||type==='POSITION_RULE_120S_TIMEOUT'||(type==='COURSE_COMPLETED'&&result==='TIMEOUT')){
+    if(!file)file='quatg1.mp3';
+  }
+  if(file){
+    if(/^audio\//i.test(file))return file;
+    if(file.indexOf('/')>=0)return 'audio/'+file;
+    if(/^THKC\//i.test(file))return 'audio/'+file;
+    if(/^b\d{2}$/i.test(course))return 'audio/'+course+'/'+file;
+  }
+  // Có lỗi nhưng không có MP3 riêng: phát file báo lỗi chung đã có trong thư viện audio chuẩn.
+  if(ev.directFail||ev.errorCategory==='TRU_DIEM'||(ev.isError&&Number(ev.penalty||ev.diemTru||0)===5))return 'audio/saiquytrinhbai.mp3';
+  return '';
 }
-
 
 /* =========================
    QUAN LY CAC LOI TRU DIEM - CHI AP DUNG MODE THI
@@ -947,17 +963,13 @@ function examLogEvent_(token,examId,event){
     if(ev.directFail){merged.directFail=true;merged.directFailReason=merged.directFailReason||ev.message||ev.faultText||ev.type||'Lỗi loại trực tiếp';merged.directFailCourse=merged.directFailCourse||ev.course||'';merged.score=0;}
     var events=merged.events||[], penaltyState=active.penaltyRuleState||examPenaltyReadState_();
     var scoreResult=examCalculateOfficialScore_(events,penaltyState,!!merged.directFail);
-    merged.penaltyRuleState=penaltyState;merged.score=scoreResult.score;merged.penaltyCount=scoreResult.minus5Count;
+    merged.penaltyRuleState=penaltyState;merged.score=scoreResult.score;merged.penaltyCount=scoreResult.minus5Count;var score=scoreResult.score;
     sh.getRange(row,9).setValue(examSerializeDetail_(merged));
     active.lastEventAt=new Date().toISOString();props.setProperty(key,JSON.stringify(active));
     var sbd=String(active.sbd||''),name=String(active.hoTen||'');
     var violationAudioPath=examResolveViolationAudioPath_(ev);
-    if(ev.directFail){if(ev.type!=='OFFICIAL_WRONG_SEQUENCE')examQueueAnnouncement_(examId,sbd,name,'LOAI_TRUC_TIEP',examAnnouncementEventText_('LOAI_TRUC_TIEP',{sbd:sbd,hoTen:name,message:ev.message||ev.faultText||ev.type||'Lỗi loại trực tiếp'}),'FAULT_'+String(ev.eventId),violationAudioPath);}
-    else if(ev.errorCategory==='TRU_DIEM'||(ev.isError&&Number(ev.penalty||ev.diemTru||0)===5)){
+    if(!ev.directFail&&(ev.errorCategory==='TRU_DIEM'||(ev.isError&&Number(ev.penalty||ev.diemTru||0)===5))){
       examQueueAnnouncement_(examId,sbd,name,'LOI_TRU_5',examAnnouncementEventText_('LOI_TRU_5',{sbd:sbd,course:ev.course||ev.bai||'',message:ev.message||ev.faultText||ev.errorText||ev.type||'Lỗi vi phạm',score:score}),'FAULT_'+String(ev.eventId),violationAudioPath);
-    }
-    if((merged.directFail||score<80)&&!examAnnouncementHasEvent_('RESULT_'+examId)){
-      examQueueAnnouncement_(examId,sbd,name,'THI_TRUOT',examAnnouncementEventText_('THI_TRUOT',{sbd:sbd,hoTen:name,score:score}),'RESULT_'+examId);
     }
     return {ok:true,eventSaved:true,eventsSaved:events.length,score:score,announcementQueued:true};
   }finally{lock.releaseLock();}
@@ -1414,6 +1426,7 @@ function examAnnouncementEventText_(type,detail){
   if(t==='THI_BAT_DAU')return 'Mời thí sinh số báo danh '+sbd+' bắt đầu thi Sa Hình.';
   if(t==='THI_DAT')return 'Thí sinh số báo danh '+sbd+' thi đạt. Xin chúc mừng!';
   if(t==='THI_TRUOT')return 'Thí sinh số báo danh '+sbd+' thi không đạt.';
+  if(t==='LOI_TRU_5')return 'Thí sinh số báo danh '+sbd+', '+String(d.course||'')+'. Lỗi vi phạm bị trừ 5 điểm.';
   if(t==='KHONG_GHEP_XE')return 'Thí sinh số báo danh '+sbd+' không hoàn thành nội dung ghép xe.';
   var msg=String(d.message||'').trim();
   return 'Thí sinh số báo danh '+sbd+' bị loại trực tiếp. '+(msg?'Lý do: '+msg+'.':'');

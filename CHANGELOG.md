@@ -22,3 +22,14 @@
 ## Lưu ý kiểm thử
 - Cần kiểm thử tích hợp trên máy thi với camera/TAG, loa trình duyệt và Google Apps Script/Google Sheets.
 - Không coi kiểm tra cú pháp tĩnh là xác nhận hệ thống đã chạy thực tế.
+
+
+## V3.2.2 – Hiển thị LOẠI-KT, Trừ 5đ và phát thanh MP3 trung tâm
+- Lỗi loại trực tiếp: hiển thị nhãn LOẠI-KT nền đỏ đậm; chốt lượt thi, dừng camera và trả màn hình thi về trạng thái chờ học viên tiếp theo sau khi máy chủ xác nhận lưu kết quả.
+- Lỗi trừ 5 điểm: hiển thị nhãn Trừ 5đ nền đỏ tươi; không tự kết thúc lượt thi.
+- Máy thi không đọc nội dung lỗi bằng TTS; sự kiện lỗi được gửi tới hàng đợi phát thanh MP3 của ADMIN.
+- Bổ sung ánh xạ MP3 lỗi theo bài, fallback MP3 báo lỗi chung; sửa xử lý SBD rỗng để không chặn phát MP3 lỗi.
+- Chuyển việc xếp hàng thông báo LOẠI-KT sang bước completeexam để tránh race giữa log sự kiện và chốt kết quả; không phát lặp thông báo THI_TRUOT cho cùng lỗi loại trực tiếp.
+- Sửa biến điểm trong examLogEvent_ và nội dung thông báo lỗi trừ 5 điểm.
+- Chỉ sửa app.js, AdminKetQua.html, GAS_BACKEND/AdminKetQua.html, Code.gs, GAS_BACKEND/Code.gs, VERSION.txt và CHANGELOG.md; giữ nguyên các tài nguyên TAG/audio và chế độ luyện tập.
+- Kiểm tra cú pháp tĩnh; cần kiểm thử tích hợp thực tế với Apps Script/Sheets, trình duyệt Admin, loa MP3 và máy thi.

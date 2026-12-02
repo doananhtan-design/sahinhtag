@@ -1,0 +1,52 @@
+SA HINH AI - BAO CAO FIX V3.2.2
+Nguon goc: sahinhchuan.zip (baseline do nguoi dung chi dinh)
+
+1. LOI LOAI TRUC TIEP
+- Hien thi nhan LOAI-KT tren bang ket qua, nen do dam.
+- Luu ket qua loai truc tiep va ket thuc luot thi tren may chu.
+- Sau khi may chu xac nhan luu thanh cong: dung camera, dung timer, xoa hoc vien dang chon va dua giao dien ve man hinh cho hoc vien tiep theo.
+- Tool Audio ADMIN nhan su kien LOAI_TRUC_TIEP va phat MP3 loi theo bai; neu khong co MP3 rieng thi dung audio/saiquytrinhbai.mp3.
+- Khong phat lap them thong bao THI_TRUOT cho cung mot loi loai truc tiep.
+
+2. LOI TRU 5 DIEM
+- Hien thi nhan Trừ 5đ tren bang ket qua, nen do tuoi.
+- Khong ket thuc luot thi chi vi loi tru 5 diem.
+- Gui tung su kien loi den hang doi phat thanh MP3 ADMIN; co anh xa MP3 theo bai/loi.
+- May thi khong doc noi dung loi bang TTS.
+
+3. ADMIN / IN KET QUA
+- Cap nhat ca AdminKetQua.html va GAS_BACKEND/AdminKetQua.html.
+- Phan biet rieng loi LOAI-KT va loi Trừ 5đ trong bang bai thi, chi tiet va bien ban in.
+- Khong danh dau nham tat ca loi trong mot luot thanh LOAI-KT chi vi ket qua tong the la loai truc tiep.
+- Cho phep Tool Audio phat MP3 loi ngay ca khi ban ghi khong co SBD; neu co SBD thi doc SBD truoc MP3 loi.
+
+4. FILE DA THAY DOI
+- app.js
+- index.html
+- AdminKetQua.html
+- GAS_BACKEND/AdminKetQua.html
+- Code.gs
+- GAS_BACKEND/Code.gs
+- VERSION.txt
+- CHANGELOG.md
+- BAO_CAO_FIX_V3.2.2_LOAI_KT_TRU_5D_AUDIO.txt
+
+5. PHAM VI BAO TOAN
+- Cac thay doi app.js chi nam trong xu ly MODE THI CHINH THUC va nhan dien phien ban.
+- Khong thay doi cac ham TAG, timer bai tap, che do LUYEN TAP hoac thu vien MP3 goc.
+- ZIP sahinhchuan.zip goc khong bi ghi de.
+
+6. KIEM TRA
+- node --check app.js: PASS.
+- node --check Code.gs (ban sao .js): PASS.
+- node --check GAS_BACKEND/Code.gs (ban sao .js): PASS.
+- JavaScript nhung trong AdminKetQua.html: PASS.
+- JavaScript nhung trong GAS_BACKEND/AdminKetQua.html: PASS.
+- 9 truong hop anh xa duong dan MP3 va kiem tra tep ton tai: PASS.
+- Kiem tra nay la kiem tra tinh va anh xa duong dan. Chua ket noi Apps Script/Google Sheets, camera, TAG va loa de kiem thu thuc te.
+
+7. HUONG DAN KIEM THU THUC TE
+- Cap nhat app.js, Code.gs va AdminKetQua.html tu goi nay theo dung noi trien khai.
+- Mo trang ADMIN, dang nhap, chon thu muc audio chuan va bat PHAT THANH MP3 truoc khi hoc vien vao thi.
+- Thu mot loi tru 5 diem: phai hien Trừ 5đ, phat MP3 va tiep tuc luot thi.
+- Thu mot loi loai truc tiep: phai hien LOAI-KT, chot ket qua, dung camera va quay ve man hinh cho hoc vien tiep theo; ADMIN phat MP3 loi.
