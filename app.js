@@ -1,4 +1,5 @@
 /* SA HÌNH AI — full browser/PWA port of the Python central loop + B01..B13 + KT + THKC. */
+<<<<<<< Updated upstream
 <<<<<<< HEAD
 const DEPLOY_VERSION='V3.2.4';
 =======
@@ -8,6 +9,9 @@ const DEPLOY_VERSION='V3.2.3';
 const DEPLOY_VERSION='V3.2.5';
 >>>>>>> cc987076b151dcb443c426af2856e70ec8798209
 >>>>>>> 45f979cce3b868ec89d6292dff6fc291209190ff
+=======
+const DEPLOY_VERSION='V3.2.3';
+>>>>>>> Stashed changes
 const COURSE_DEFS={
  b01:{announce:1,start:111,name:'Bài 01: Xuất phát',limit:20},
  b02:{announce:2,start:21,backupStart:202,check:22,name:'Bài 02: Dừng xe nhường đường',limit:120,areaMin:1781,areaMax:6781},
