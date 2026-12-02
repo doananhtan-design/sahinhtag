@@ -52,3 +52,22 @@
 - Backend tiếp tục là nguồn chốt điểm cuối cùng: LOẠI-KT = 0 điểm; hoàn thành TAG 141 thì tính điểm theo cấu hình ADMIN, từ 80 điểm là ĐẠT.
 - Giữ nguyên in biên bản A4 dọc; không thay đổi `AdminKetQua.html`, XML, ảnh học viên, luật TAG hoặc chế độ luyện tập.
 - Kiểm tra cú pháp tĩnh; chưa triển khai Apps Script và chưa kiểm thử thiết bị thực tế.
+
+
+## V3.2.6 – Sửa Bài 01 Xuất phát (TAG 111)
+- Sau TAG 01: giữ nguyên lệnh xuất phát `doilenh.mp3`, chờ 20 giây rồi phát `baobai.mp3`.
+- Trong 30 giây sau báo bài, chỉ TAG 111 (startTag cấu hình của B01) mới kích hoạt `batdau.mp3` và hoàn tất Bài 01.
+- Hết 30 giây không nhận TAG 111: phát `qua30s.mp3`, ghi sự kiện `B01_TAG_111_TIMEOUT` và xử lý loại trực tiếp theo backend.
+- Giữ nguyên quy tắc kiểm tra sai thứ tự: chỉ báo lỗi khi nhận TAG báo bài của một bài phía sau, bỏ qua bài bắt buộc kế tiếp; TAG 111 không phải TAG báo bài nên không bị coi là sai thứ tự.
+- Không thay đổi chế độ luyện tập ngoài việc sửa đúng TAG vào bài B01 dùng chung; giữ nguyên khổ in A4 dọc và AdminKetQua.html.
+- Kiểm tra cú pháp tĩnh; cần kiểm thử thực tế camera/TAG và âm thanh trước khi triển khai chính thức.
+
+
+## V3.2.7 – Chốt luật TAG 111 và thứ tự TAG một chiều
+- Bài 01: TAG 01 -> chờ 20 giây -> phát `baobai.mp3` -> chờ TAG 111 tối đa 30 giây.
+- Nhận TAG 111: phát `batdau.mp3`, ghi nhận `B01_TAG_111_START` và hoàn tất bước xuất phát.
+- Quá 30 giây không nhận TAG 111: ghi `B01_TAG_111_TIMEOUT` (direct fail), gắn rõ `course: b01`, phát `qua30s.mp3`; backend đã có ánh xạ âm thanh và quy tắc loại trực tiếp cho sự kiện này.
+- Sửa nhãn trạng thái/đồng hồ phụ từ TAG 02 thành TAG 111.
+- Thi chính thức: bắt buộc TAG báo bài đi đúng thứ tự từ Bài 01; nhảy vượt bài kế tiếp kích hoạt `OFFICIAL_WRONG_SEQUENCE` và loại trực tiếp. TAG cũ/đi lùi chỉ bị bỏ qua, không báo lỗi.
+- Chế độ luyện tập giữ nguyên nhánh xử lý thứ tự cũ; không áp dụng luật loại trực tiếp sai thứ tự.
+- Không sửa `AdminKetQua.html`; giữ nguyên mẫu in A4 dọc và các chức năng quản trị.
