@@ -1,14 +1,1 @@
-SA HINH AI
-PHIEN BAN: V3.2.1
-MA PHIEN BAN HIEN THI TREN APP: V3.2.1
-MA PHIEN BAN HIEN THI TREN ADMIN KET QUA: V3.2.1
-
-CAP NHAT V3.2.1
-- Hien thi phien ban V3.2.1 tren giao dien PWA va AdminKetQua.
-- Dong bo chuoi phien ban trong app va trang quan tri ket qua.
-- Khu vuc quan ly phat thanh mo san sau khi ADMIN dang nhap; co dau check trang thai cong cu dang mo/dang dong.
-- Trang in bien ban uu tien lay ho ten tu ho so hoc vien theo SBD, bo sung cac ten truong du lieu du phong va dat ten tai lieu in theo ho ten + SBD.
-
-LUU Y
-- Trinh duyet can ADMIN chon thu muc MP3 va bam BAT PHAT THANH mot lan do gioi han cap quyen va autoplay.
-- Khong thay doi logic TAG, timer, cham diem, XML, anh chan dung, va che do luyen tap.
+SA HINH AI V3.1 - AUTO RESET AFTER OFFICIAL EXAM
